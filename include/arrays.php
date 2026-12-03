@@ -101,7 +101,7 @@ $tags_fields = [
 		'friendly_name' => __('Device'),
 		'description'   => __('Select device'),
 		'filter'        => FILTER_VALIDATE_INT,
-		'value'         => isset($data['host_id']) ? $data['host_id'] : '',
+		'value'         => $data['host_id'] ?? '',
 		'sql'           => 'SELECT distinct id, description AS name FROM host ORDER BY description',
 		'action'        => 'ajax_hosts',
 		'default'       => '',
@@ -114,7 +114,7 @@ $tags_fields = [
 		'filter'        => FILTER_VALIDATE_INT,
 		'sql'           => 'select gt.name, gl.host_id, IF(gl.graph_template_id = 0, 0, IF(gl.snmp_query_id = 0, 2, 1)) AS graph_source, IF(gl.snmp_query_id > 0, sqg.name, gt.name) AS source_name FROM graph_local AS gl INNER JOIN graph_templates_graph AS gtg ON gl.id=gtg.local_graph_id LEFT JOIN graph_templates AS gt ON gl.graph_template_id=gt.id LEFT JOIN aggregate_graphs AS ag ON ag.local_graph_id=gl.id LEFT JOIN host AS h ON h.id=gl.host_id LEFT JOIN sites AS s ON h.site_id=s.id LEFT JOIN snmp_query_graph AS sqg ON gl.snmp_query_id = sqg.snmp_query_id AND gl.graph_template_id = sqg.graph_template_id AND gl.snmp_query_graph_id = sqg.id WHERE ag.local_graph_id IS NULL ORDER BY `title_cache` ASC',
 		'action'        => 'ajax_graphs',
-		'value'         => isset($data['graph_id']) ? $data['graph_id'] : '',
+		'value'         => $data['graph_id'] ?? '',
 		'none_value'    => __('None', 'tags'),
 	],
 	'site_id' => [
@@ -124,7 +124,7 @@ $tags_fields = [
 		'filter'        => FILTER_VALIDATE_INT,
 		'sql'           => 'SELECT id, name FROM sites ORDER BY `name` ASC',
 		'action'        => 'ajax_sites',
-		'value'         => isset($data['site_id']) ? $data['site_id'] : '',
+		'value'         => $data['site_id'] ?? '',
 		'none_value'    => __('None', 'tags'),
 	],
 	'tag_time' => [

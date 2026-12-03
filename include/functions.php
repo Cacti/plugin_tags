@@ -55,7 +55,7 @@ function tags_check_debug(): void {
  * @return bool True for automatic event types.
  */
 function tags_is_automatic_type($type): bool {
-	return strpos((string) $type, 'auto_') === 0;
+	return str_starts_with((string) $type, 'auto_');
 }
 
 /**
@@ -928,7 +928,7 @@ function plugin_tags_move_old_events($ids): void {
 	cacti_log('PLUGIN TAGS: moving ' . cacti_sizeof($ids) . ' records to the archive');
 
 	foreach (array_chunk($ids, 50) as $chunk) {
-		$chunk = array_map('intval', $chunk);
+		$chunk = array_map(intval(...), $chunk);
 
 		$placeholders = implode(',', array_fill(0, count($chunk), '?'));
 

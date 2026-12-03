@@ -353,13 +353,13 @@ function tags_edit(): void {
 		$tags_fields['color']['array'] = $tags_colors;
 	}
 
-	$tags_fields['host_id']['id'] = isset($data['host_id']) ? $data['host_id'] : '';
+	$tags_fields['host_id']['id'] = $data['host_id'] ?? '';
 
 	if (isset($data['host_id']) && $data['host_id'] > 0) {
 		$tags_fields['host_id']['value'] = db_fetch_cell_prepared('SELECT description FROM host WHERE id = ?', [$data['host_id']]);
 	}
 
-	$tags_fields['graph_id']['id'] = isset($data['graph_id']) ? $data['graph_id'] : '';
+	$tags_fields['graph_id']['id'] = $data['graph_id'] ?? '';
 
 	if (isset($data['graph_id']) && $data['graph_id'] > 0) {
 		$tags_fields['graph_id']['value'] = db_fetch_cell_prepared('SELECT gt.name FROM graph_local AS gl 
@@ -367,7 +367,7 @@ function tags_edit(): void {
 		LEFT JOIN graph_templates AS gt ON gl.graph_template_id=gt.id WHERE gl.id = ?', [$data['graph_id']]);
 	}
 
-	$tags_fields['site_id']['id'] = isset($data['site_id']) ? $data['site_id'] : '';
+	$tags_fields['site_id']['id'] = $data['site_id'] ?? '';
 
 	if (isset($data['site_id']) && $data['site_id'] > 0) {
 		$tags_fields['site_id']['value'] = db_fetch_cell_prepared('SELECT name FROM sites WHERE id = ?', [$data['site_id']]);
@@ -853,7 +853,7 @@ function tags_filter(): void {
 					<td>
 						<span>
 
-							<input type='text' class='ui-state-default ui-corner-all' id='date1' size='18' value='<?php print(isset($_SESSION['sess_current_date1']) ? $_SESSION['sess_current_date1'] : ''); ?>'>
+							<input type='text' class='ui-state-default ui-corner-all' id='date1' size='18' value='<?php print($_SESSION['sess_current_date1'] ?? ''); ?>'>
 							<i id='startDate' class='calendar fa fa-calendar' title='<?php print __esc('Start Date Selector'); ?>'></i>
 						</span>
 					</td>
@@ -862,7 +862,7 @@ function tags_filter(): void {
 					</td>
 					<td>
 						<span>
-							<input type='text' class='ui-state-default ui-corner-all' id='date2' size='18' value='<?php print(isset($_SESSION['sess_current_date2']) ? $_SESSION['sess_current_date2'] : ''); ?>'>
+							<input type='text' class='ui-state-default ui-corner-all' id='date2' size='18' value='<?php print($_SESSION['sess_current_date2'] ?? ''); ?>'>
 							<i id='endDate' class='calendar fa fa-calendar' title='<?php print __esc('End Date Selector'); ?>'></i>
 						</span>
 					</td>

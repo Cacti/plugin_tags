@@ -3,6 +3,7 @@
         "themes/"
     ],
     "expected": [
+        "AGENTS.md",
         "CHANGELOG.md",
         "INFO",
         "LICENSE",

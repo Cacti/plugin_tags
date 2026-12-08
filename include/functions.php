@@ -439,19 +439,40 @@ function plugin_tags_check_hosts(): int {
 /**
  * Hook implementation for Cacti's 'device_remove' filter. Deletes all tag
  * events, archived tag events, and uptime records associated with the
- * removed device. Called by Cacti core via
- * api_plugin_hook('device_remove', ...) after a device is deleted.
+ * removed devices. Called by Cacti core via
+ * api_plugin_hook_function('device_remove', ...) when devices are deleted;
+ * Cacti passes an array of device ids, from api_device_remove() and
+ * api_device_remove_multi() alike.
  *
- * @param int $ids The host_id of the device being removed.
+ * @param array|int $ids The ids of the devices being removed; a single id
+ *                       is accepted too.
  *
- * @return int Device ID
+ * @return array|int The $ids argument, unchanged, for the next plugin.
  */
 function plugin_tags_device_remove($ids) {
-	db_execute_prepared('DELETE FROM plugin_tags_event WHERE host_id = ?', [$ids]);
-	db_execute_prepared('DELETE FROM plugin_tags_event_archive WHERE host_id = ?', [$ids]);
-	db_execute_prepared('DELETE FROM plugin_tags_uptime WHERE host_id = ?', [$ids]);
+	$hosts = [];
 
-	return ($ids);
+	foreach ((array) $ids as $id) {
+		// reject fractional and exponent forms rather than truncate them onto another device
+		$host_id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+		if ($host_id !== false) {
+			$hosts[$host_id] = $host_id;
+		}
+	}
+
+	if (!cacti_sizeof($hosts)) {
+		return $ids;
+	}
+
+	$hosts        = array_values($hosts);
+	$placeholders = implode(', ', array_fill(0, count($hosts), '?'));
+
+	foreach (['plugin_tags_event', 'plugin_tags_event_archive', 'plugin_tags_uptime'] as $table) {
+		db_execute_prepared("DELETE FROM $table WHERE host_id IN ($placeholders)", $hosts);
+	}
+
+	return $ids;
 }
 
 /**

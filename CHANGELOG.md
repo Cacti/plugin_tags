@@ -4,6 +4,7 @@ Documentation update (unreleased): Refresh README release/source compatibility,
 installation guidance and source-checked behavior.
 
 --- develop ---
+* issue: Fix the device_remove hook leaving tag events, archived events and uptime rows behind for deleted devices; Cacti passes the hook an array of device ids (since 1.2.0), which plugin_tags_device_remove() bound as a single value, so every delete failed with "Array to string conversion"
 * dev: Batch permission changes in plugin CI and fail the log check when the Cacti log is missing or unreadable. Remove unsupported Composer quality steps from the Cacti 1.2.x fixture.
 * dev: Run the CI poller with the shared runner group so RRD files and structured directories pass permission verification
 * feature: Add option to hide tags from graphs

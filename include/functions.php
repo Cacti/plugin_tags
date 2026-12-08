@@ -453,6 +453,11 @@ function plugin_tags_device_remove($ids) {
 	$hosts = [];
 
 	foreach ((array) $ids as $id) {
+		// only integers and numeric text: FILTER_VALIDATE_INT would turn true into 1, another device
+		if (!is_int($id) && !is_string($id)) {
+			continue;
+		}
+
 		// reject fractional and exponent forms rather than truncate them onto another device
 		$host_id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 

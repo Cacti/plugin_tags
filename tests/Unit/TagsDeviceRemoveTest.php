@@ -59,12 +59,12 @@ it('still accepts a single device id', function () {
 });
 
 it('ignores ids that are not positive integers and deletes nothing when none remain', function () {
-	$ids = [0, -3, '4.5', '1e2', 'abc', null, [5]];
+	$ids = [0, -3, '4.5', '1e2', 'abc', null, [5], true, false, 6.0];
 
 	expect(plugin_tags_device_remove($ids))->toBe($ids);
 	expect(tags_test_device_remove_deletes())->toBe([]);
 
-	plugin_tags_device_remove(['8', 'x', 0]);
+	plugin_tags_device_remove(['8', 'x', 0, true]);
 
 	expect(array_column(tags_test_device_remove_deletes(), 1))->toBe([[8], [8], [8]]);
 });

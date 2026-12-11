@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Arabic (Saudi Arabia) <https://translate.cacti.net/projects/cacti/core/ar_SA/>\n"
@@ -357,6 +357,12 @@ msgstr "إنشاء وسم عند تغيير حالة أي إضافة (تفعيل
 msgid "Plugin state tag color"
 msgstr "لون وسم حالة الإضافة"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "إضافة الوسوم - عرض"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "أرشفة"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "انقر على 'استمرار' لحذف العناصر التالية."
@@ -445,8 +455,11 @@ msgstr[4] "حذف العناصر"
 msgstr[5] "حذف العناصر"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "انقر على 'استمرار' لتعطيل العناصر التالية."
 msgstr[1] "انقر على 'استمرار' لتعطيل العنصر التالي."
 msgstr[2] "انقر على 'استمرار' لتعطيل العنصرين التاليين."
@@ -465,8 +478,11 @@ msgstr[4] "تعطيل العناصر"
 msgstr[5] "تعطيل العناصر"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "انقر على 'استمرار' لتفعيل العناصر التالية."
 msgstr[1] "انقر على 'استمرار' لتفعيل العنصر التالي."
 msgstr[2] "انقر على 'استمرار' لتفعيل العنصرين التاليين."
@@ -503,6 +519,10 @@ msgstr[2] "أرشفة العنصرين"
 msgstr[3] "أرشفة العناصر"
 msgstr[4] "أرشفة العناصر"
 msgstr[5] "أرشفة العناصر"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

@@ -59,6 +59,85 @@ function tags_is_automatic_type($type): bool {
 }
 
 /**
+ * Builds the WHERE clause and its bound parameters for the Tags list from
+ * the validated device, target, type and search filters. Every column is
+ * qualified with $sql_table so the same clause works for the active and
+ * the archive table, with or without the host join. Called from
+ * tags_list() in tags.php.
+ *
+ * @param string $sql_table   'plugin_tags_event' or 'plugin_tags_event_archive'.
+ * @param array  $tags_target Map of valid target values to display labels.
+ *
+ * @return array{0: array<int, string>, 1: array<int, mixed>} The WHERE
+ *               conditions (to be joined with AND) and their parameters.
+ */
+function tags_list_sql_where(string $sql_table, array $tags_target): array {
+	$sql_where  = [];
+	$sql_params = [];
+
+	$host_id = (int) get_filter_request_var('host_id');
+
+	if ($host_id > 0) {
+		$sql_where[]  = "$sql_table.host_id = ?";
+		$sql_params[] = $host_id;
+	}
+
+	$target = (string) get_request_var('target');
+
+	if (array_key_exists($target, $tags_target)) {
+		$sql_where[]  = "$sql_table.target = ?";
+		$sql_params[] = $target;
+	}
+
+	$type = (string) get_request_var('type');
+
+	if ($type === 'automatic') {
+		$sql_where[]  = "$sql_table.type LIKE ?";
+		$sql_params[] = 'auto\\_%';
+	} elseif ($type === 'manual') {
+		$sql_where[]  = "$sql_table.type = ?";
+		$sql_params[] = 'manual';
+	}
+
+	$filter = trim((string) get_request_var('filter'));
+
+	if ($filter !== '') {
+		$sql_where[]  = "$sql_table.description LIKE ?";
+		$sql_params[] = '%' . $filter . '%';
+	}
+
+	return [$sql_where, $sql_params];
+}
+
+/**
+ * Builds the ORDER BY clause for the Tags list from the requested sort
+ * column and direction, accepting only the list's own sortable columns
+ * and ASC/DESC so no request text reaches the SQL. Called from tags_list()
+ * in tags.php.
+ *
+ * @param string $sql_table 'plugin_tags_event' or 'plugin_tags_event_archive'.
+ *
+ * @return string The ORDER BY clause.
+ */
+function tags_list_sql_order(string $sql_table): string {
+	$columns = [
+		'description' => "$sql_table.description",
+		'tag_time'    => "$sql_table.tag_time",
+		'target'      => "$sql_table.target",
+		'host_id'     => 'host_description',
+		'graph_id'    => "$sql_table.graph_id",
+		'site_id'     => "$sql_table.site_id",
+		'type'        => "$sql_table.type",
+	];
+
+	$column    = (string) get_request_var('sort_column');
+	$direction = strtoupper((string) get_request_var('sort_direction')) === 'DESC' ? 'DESC' : 'ASC';
+	$column    = $columns[$column] ?? $columns['tag_time'];
+
+	return "ORDER BY $column $direction";
+}
+
+/**
  * Writes $message to the Cacti log, prefixed 'DEBUG:', when selective
  * debugging is enabled for this plugin. Called throughout poller_tags.php
  * wherever verbose diagnostic output is useful.

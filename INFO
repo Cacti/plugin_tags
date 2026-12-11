@@ -21,7 +21,7 @@
 
 [info]
 name = tags
-version = 0.1
+version = 1.0
 longname = Tags
 author = The Cacti Group, Petr Macek
 email = deverlopers@cacti.net, petr.macek@kostax.cz

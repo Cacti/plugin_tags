@@ -53,13 +53,7 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'ajax_sites':
-		if (!isempty_request_var('site_id')) {
-			$sql_where = 'WHERE id = ' . get_filter_request_var('site_id');
-		} else {
-			$sql_where = '';
-		}
-
-		tags_get_ajax_sites($sql_where);
+		tags_get_ajax_sites();
 
 		break;
 	case 'save':
@@ -169,34 +163,34 @@ function form_actions(): void {
 		if (get_filter_request_var('drp_action') == 1) {
 			print "	<tr>
 					<td class='topBoxAlt'>
-						<p>" . __n('Click \'Continue\' to delete the following item.', 'Click \'Continue\' to delete following items.', cacti_sizeof($items_array)) . "</p>
+						<p>" . __n('Click \'Continue\' to delete the following item.', 'Click \'Continue\' to delete following items.', cacti_sizeof($items_array), 'tags') . "</p>
 						<div class='itemlist'><ul>$item_list</ul></div>
 					</td>
 				</tr>";
 
 			$save_html = "<input class='cactiReturnTo' type='button' value='" . __esc('Cancel') . "'>&nbsp;<input type='submit' value='" . __esc('Continue') . "' title='" . __esc_n('Delete item', 'Delete items', cacti_sizeof($items_array)) . "'>";
 		} elseif (get_filter_request_var('drp_action') == 2) { // disable
-			print "><tr>
+			print "<tr>
 					<td class='topBoxAlt'>
-						<p>" . __n('Click \'Continue\' to disable the following item.', 'Click \'Continue\' to delete following items.', cacti_sizeof($items_array)) . "</p>
+						<p>" . __n('Click \'Continue\' to disable the following item.', 'Click \'Continue\' to disable following items.', cacti_sizeof($items_array), 'tags') . "</p>
 						<div class='itemlist'><ul>$item_list</ul></div>
 					</td>
 				</tr>";
 
 			$save_html = "<input class='cactiReturnTo' type='button' value='" . __esc('Cancel') . "'>&nbsp;<input type='submit' value='" . __esc('Continue') . "' title='" . __esc_n('Disable item', 'Disable items', cacti_sizeof($items_array)) . "'>";
 		} elseif (get_filter_request_var('drp_action') == 3) { // enable
-			print "><tr>
+			print "<tr>
 					<td class='topBoxAlt'>
-						<p>" . __n('Click \'Continue\' to enable the following item.', 'Click \'Continue\' to delete following items.', cacti_sizeof($items_array)) . "</p>
+						<p>" . __n('Click \'Continue\' to enable the following item.', 'Click \'Continue\' to enable following items.', cacti_sizeof($items_array), 'tags') . "</p>
 						<div class='itemlist'><ul>$item_list</ul></div>
 					</td>
 				</tr>";
 
 			$save_html = "<input class='cactiReturnTo' type='button' value='" . __esc('Cancel') . "'>&nbsp;<input type='submit' value='" . __esc('Continue') . "' title='" . __esc_n('Enable item', 'Enable items', cacti_sizeof($items_array)) . "'>";
 		} elseif (get_filter_request_var('drp_action') == 4) { // archive
-			print "><tr>
+			print "<tr>
 					<td class='topBoxAlt'>
-						<p>" . __n('Click \'Continue\' to archive the following item.', 'Click \'Continue\' to archive following items.', cacti_sizeof($items_array)) . "</p>
+						<p>" . __n('Click \'Continue\' to archive the following item.', 'Click \'Continue\' to archive following items.', cacti_sizeof($items_array), 'tags') . "</p>
 						<div class='itemlist'><ul>$item_list</ul></div>
 					</td>
 				</tr>";
@@ -344,12 +338,12 @@ function tags_edit(): void {
 			[get_filter_request_var('id')]);
 		$data = is_array($data) ? $data : [];
 
-		$header_label = __('Tag [edit: %s]', html_escape($data['description'] ?? __('Not Found', 'tags')));
+		$header_label = __('Tag [edit: %s]', html_escape($data['description'] ?? __('Not Found', 'tags')), 'tags');
 
 		$tags_fields['color']['array'] = $tags_colors;
 	} else {
 		$data                          = [];
-		$header_label                  = __('Tag [new]');
+		$header_label                  = __('Tag [new]', 'tags');
 		$tags_fields['color']['array'] = $tags_colors;
 	}
 
@@ -362,9 +356,10 @@ function tags_edit(): void {
 	$tags_fields['graph_id']['id'] = $data['graph_id'] ?? '';
 
 	if (isset($data['graph_id']) && $data['graph_id'] > 0) {
-		$tags_fields['graph_id']['value'] = db_fetch_cell_prepared('SELECT gt.name FROM graph_local AS gl 
-		INNER JOIN graph_templates_graph AS gtg ON gl.id=gtg.local_graph_id 
-		LEFT JOIN graph_templates AS gt ON gl.graph_template_id=gt.id WHERE gl.id = ?', [$data['graph_id']]);
+		$tags_fields['graph_id']['value'] = db_fetch_cell_prepared('SELECT title_cache
+			FROM graph_templates_graph
+			WHERE local_graph_id = ?',
+			[$data['graph_id']]);
 	}
 
 	$tags_fields['site_id']['id'] = $data['site_id'] ?? '';
@@ -474,9 +469,10 @@ function request_validation(): void {
 			'default' => '1'
 			],
 		'filter' => [
-			'filter'  => FILTER_DEFAULT,
+			'filter'  => FILTER_CALLBACK,
 			'pageset' => true,
-			'default' => ''
+			'default' => '',
+			'options' => ['options' => 'sanitize_search_string']
 			],
 		'sort_column' => [
 			'filter'  => FILTER_CALLBACK,
@@ -550,28 +546,24 @@ function tags_list() {
 		$rows = get_filter_request_var('rows');
 	}
 
-	if (get_filter_request_var('host_id') && get_filter_request_var('host_id') > 0) {
-		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . 'host_id  = ' . get_filter_request_var('host_id');
-	}
+	$rows = max(1, (int) $rows);
+	$page = max(1, (int) get_request_var('page'));
 
-	if (get_nfilter_request_var('target') && in_array(get_nfilter_request_var('target'), array_keys($tags_target), true)) {
-		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . 'target = "' . get_nfilter_request_var('target') . '"';
-	}
-
-	if (get_nfilter_request_var('type') === 'automatic') {
-		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . "type LIKE 'auto\\_%'";
-	} elseif (get_nfilter_request_var('type') === 'manual') {
-		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . "type = 'manual'";
-	}
+	[$sql_conditions, $sql_params] = tags_list_sql_where($sql_table, $tags_target);
 
 	if (get_filter_request_var('tag_timespan') >= GT_CUSTOM) {
 		$graph_start = (int) get_current_graph_start();
 		$graph_end   = (int) get_current_graph_end();
 
 		if ($graph_start > 0 && $graph_end >= $graph_start) {
-			$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') .
-				"tag_time BETWEEN $graph_start AND $graph_end";
+			$sql_conditions[] = "$sql_table.tag_time BETWEEN ? AND ?";
+			$sql_params[]     = $graph_start;
+			$sql_params[]     = $graph_end;
 		}
+	}
+
+	if (cacti_sizeof($sql_conditions)) {
+		$sql_where = 'WHERE ' . implode(' AND ', $sql_conditions);
 	}
 
 	tags_filter();
@@ -579,30 +571,28 @@ function tags_list() {
 	$primary = (int) read_config_option('tags_primary_device');
 
 	if (get_nfilter_request_var('target') == 'primary' && $primary == 0) {
-		print __('You have to set primary device in Console - Configuration - Settings - Tags');
+		print __('You have to set primary device in Console - Configuration - Settings - Tags', 'tags');
 
 		return true;
 	}
 
-	if (get_request_var('filter') != '') {
-		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . ' plugin_tags_event.description LIKE ' .
-		db_qstr('%' . get_nfilter_request_var('filter') . '%');
-	}
+	$sql_order = tags_list_sql_order($sql_table);
+	$sql_limit = ' LIMIT ' . ($rows * ($page - 1)) . ',' . $rows;
 
-	$sql_order = get_order_string();
-	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
-	$total_rows = db_fetch_cell("SELECT COUNT(id)
+	$total_rows = db_fetch_cell_prepared("SELECT COUNT(*)
 		FROM $sql_table
-		$sql_where");
+		$sql_where",
+		$sql_params);
 
 	// outer is used for target=all
-	$result = db_fetch_assoc("SELECT $sql_table.*, host.description AS host_description
+	$result = db_fetch_assoc_prepared("SELECT $sql_table.*, host.description AS host_description
 		FROM $sql_table
 		LEFT OUTER JOIN host
 		ON host.id = $sql_table.host_id
 		$sql_where
 		$sql_order
-		$sql_limit");
+		$sql_limit",
+		$sql_params);
 
 	$display_text = [
 		'description' => [
@@ -629,7 +619,7 @@ function tags_list() {
 			'display' => __('Site', 'tags'),
 			'sort'    => 'ASC'
 		],
-		'automatic' => [
+		'type' => [
 			'display' => __('Automatic', 'tags'),
 			'sort'    => 'ASC'
 		],
@@ -637,7 +627,7 @@ function tags_list() {
 
 	$columns = cacti_sizeof($display_text);
 
-	$nav = html_nav_bar(htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?filter=' . get_request_var('filter') . '&archive=' . get_filter_request_var('archive'), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, $columns, __('Tags', 'tags'), 'page', 'main');
+	$nav = html_nav_bar(htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?filter=' . urlencode((string) get_request_var('filter')) . '&archive=' . (get_filter_request_var('archive') ? 1 : 0), MAX_DISPLAY_PAGES, $page, $rows, $total_rows, $columns, __('Tags', 'tags'), 'page', 'main');
 
 	form_start(htmlspecialchars(basename($_SERVER['PHP_SELF'])), 'chk');
 
@@ -749,7 +739,7 @@ function tags_filter(): void {
 					<td>
 						<select id='target'>
 						<?php
-		print "<option value='-1'" . (get_request_var('rows') == -1 ? ' selected' : '') . '>' . __('Any', 'tags') . '</option>';
+		print "<option value='-1'" . (get_request_var('target') == -1 ? ' selected' : '') . '>' . __('Any', 'tags') . '</option>';
 
 	if (cacti_sizeof($tags_target)) {
 		foreach ($tags_target as $key => $value) {
@@ -769,7 +759,7 @@ function tags_filter(): void {
 					<td>
 						<select id='type'>
 						<?php
-	print "<option value='-1'" . (get_request_var('rows') == -1 ? ' selected' : '') . '>' . __('Any', 'tags') . '</option>';
+	print "<option value='-1'" . (get_request_var('type') == -1 ? ' selected' : '') . '>' . __('Any', 'tags') . '</option>';
 
 	if (cacti_sizeof($tags_type)) {
 		foreach ($tags_type as $key => $value) {
@@ -853,7 +843,7 @@ function tags_filter(): void {
 					<td>
 						<span>
 
-							<input type='text' class='ui-state-default ui-corner-all' id='date1' size='18' value='<?php print($_SESSION['sess_current_date1'] ?? ''); ?>'>
+							<input type='text' class='ui-state-default ui-corner-all' id='date1' size='18' value='<?php print html_escape($_SESSION['sess_current_date1'] ?? ''); ?>'>
 							<i id='startDate' class='calendar fa fa-calendar' title='<?php print __esc('Start Date Selector'); ?>'></i>
 						</span>
 					</td>
@@ -862,7 +852,7 @@ function tags_filter(): void {
 					</td>
 					<td>
 						<span>
-							<input type='text' class='ui-state-default ui-corner-all' id='date2' size='18' value='<?php print($_SESSION['sess_current_date2'] ?? ''); ?>'>
+							<input type='text' class='ui-state-default ui-corner-all' id='date2' size='18' value='<?php print html_escape($_SESSION['sess_current_date2'] ?? ''); ?>'>
 							<i id='endDate' class='calendar fa fa-calendar' title='<?php print __esc('End Date Selector'); ?>'></i>
 						</span>
 					</td>
@@ -902,7 +892,7 @@ function tags_filter(): void {
 
 			strURL  = '<?php print htmlspecialchars(basename($_SERVER['PHP_SELF'])); ?>?header=false';
 			strURL += '&host_id=' + $('#host_id').val();
-			strURL += '&filter=' + $('#filter').val();
+			strURL += '&filter=' + encodeURIComponent($('#filter').val());
 			strURL += '&rows=' + $('#rows').val();
 			strURL += '&target=' + $('#target').val();
 			strURL += '&archive=' + archive;
@@ -1012,35 +1002,39 @@ function tags_filter(): void {
  * for the site-selection field on the tag edit form. Invoked from this
  * file's dispatcher when the request's 'action' is 'ajax_sites'.
  *
- * @param string $sql_where Optional SQL WHERE clause to further restrict
- *                          the site list; defaults to ''.
- *
  * @return array|null Empty array (returned, not printed) for an
  *                    unauthorized user; otherwise prints the matching
  *                    sites as JSON and returns null (falls off the end
  *                    of the function without an explicit return).
  */
-function tags_get_ajax_sites($sql_where = ''): ?array {
+function tags_get_ajax_sites(): ?array {
 	$user_id = $_SESSION['sess_user_id'];
 
 	if (!auth_valid_user($user_id)) {
 		return [];
 	}
 
-	$return = [];
+	$return     = [];
+	$sql_where  = [];
+	$sql_params = [];
+
+	if (!isempty_request_var('site_id')) {
+		$sql_where[]  = 'id = ?';
+		$sql_params[] = get_filter_request_var('site_id');
+	}
 
 	$term = get_filter_request_var('term', FILTER_CALLBACK, ['options' => 'sanitize_search_string']);
 
 	if ($term != '') {
-		$sql_where .= ($sql_where != '' ? ' AND ' : '') .
-		'(name LIKE ' . db_qstr("%$term%") .
-		' OR city LIKE ' . db_qstr("%$term%") .
-		' OR country LIKE ' . db_qstr("%$term%") . ')';
+		$sql_where[] = '(name LIKE ? OR city LIKE ? OR country LIKE ?)';
+		array_push($sql_params, "%$term%", "%$term%", "%$term%");
 	}
 
-	$total_rows = -1;
-
-	$sites = db_fetch_assoc('SELECT id, name FROM sites ' . $sql_where);
+	$sites = db_fetch_assoc_prepared('SELECT id, name
+		FROM sites
+		' . (cacti_sizeof($sql_where) ? 'WHERE ' . implode(' AND ', $sql_where) : '') . '
+		ORDER BY name',
+		$sql_params);
 
 	if (cacti_sizeof($sites)) {
 		foreach ($sites as $site) {

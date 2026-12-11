@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 20:30-0500\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -481,6 +481,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] ""
 msgstr[1] ""
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

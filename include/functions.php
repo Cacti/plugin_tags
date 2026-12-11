@@ -71,7 +71,7 @@ function tags_is_automatic_type($type): bool {
  * @return array{0: array<int, string>, 1: array<int, mixed>} The WHERE
  *               conditions (to be joined with AND) and their parameters.
  */
-function tags_list_sql_where(string $sql_table, array $tags_target): array {
+function plugin_tags_list_sql_where(string $sql_table, array $tags_target): array {
 	$sql_where  = [];
 	$sql_params = [];
 
@@ -119,7 +119,7 @@ function tags_list_sql_where(string $sql_table, array $tags_target): array {
  *
  * @return string The ORDER BY clause.
  */
-function tags_list_sql_order(string $sql_table): string {
+function plugin_tags_list_sql_order(string $sql_table): string {
 	$columns = [
 		'description' => "$sql_table.description",
 		'tag_time'    => "$sql_table.tag_time",
@@ -138,10 +138,68 @@ function tags_list_sql_order(string $sql_table): string {
 }
 
 /**
- * Quotes tag legend text as a single RRDtool graph argument the same way
- * Cacti core quotes its own legend text. Line breaks are flattened, and
- * colons and quotes are escaped, so a tag description can neither end the
- * argument nor start another argument or RRDtool command. Called from
+ * Works out the device, graph and site columns to save for a tag's
+ * target, checking that the user may view the chosen device or graph.
+ * A permission failure is reported separately from an ordinary field
+ * error: form_save() in tags.php drops field errors for an existing tag
+ * and saves the rest, but must save nothing when access is denied.
+ *
+ * @param string $target   The validated target ('all', 'device', 'graph', 'site' or 'primary').
+ * @param int    $host_id  The requested device id.
+ * @param int    $graph_id The requested graph id.
+ * @param int    $site_id  The requested site id.
+ *
+ * @return array{fields: array<string, int>, errors: array<int, string>, denied: string}
+ *               Columns to save, fields with ordinary errors, and the
+ *               field whose device or graph was denied ('' when none).
+ */
+function plugin_tags_save_target_fields(string $target, int $host_id, int $graph_id, int $site_id): array {
+	$result = ['fields' => [], 'errors' => [], 'denied' => ''];
+
+	if ($target == 'all') {
+		$result['fields'] = ['host_id' => 0, 'graph_id' => 0];
+	} elseif ($target == 'device') {
+		if ($host_id > 0 && is_device_allowed($host_id)) {
+			$result['fields']['host_id'] = $host_id;
+		} elseif ($host_id > 0) {
+			$result['denied'] = 'host_id';
+		} else {
+			$result['errors'][] = 'host_id';
+		}
+	} elseif ($target == 'graph') {
+		$graph_host_id = (int) db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
+
+		if ($graph_host_id > 0 && is_graph_allowed($graph_id)) {
+			$result['fields'] = ['host_id' => $graph_host_id, 'graph_id' => $graph_id];
+		} elseif ($graph_host_id > 0) {
+			$result['denied'] = 'graph_id';
+		} else {
+			$result['errors'][] = 'graph_id';
+		}
+	} elseif ($target == 'site') {
+		$found_site_id = (int) db_fetch_cell_prepared('SELECT id FROM sites WHERE id = ?', [$site_id]);
+
+		if ($found_site_id > 0) {
+			$result['fields']['site_id'] = $found_site_id;
+		} else {
+			$result['errors'][] = 'site_id';
+		}
+	}
+
+	return $result;
+}
+
+/**
+ * Quotes tag legend text as a single argument for RRDtool's own command
+ * parser (`rrdtool -`), which Cacti uses to render graphs. Line breaks and
+ * NUL bytes are removed, colons and double quotes are escaped as Cacti
+ * core does for its legend text, and the text is wrapped in apostrophes.
+ * RRDtool's parser has no backslash escape, so an apostrophe is written
+ * as '"'"' (close, double-quoted apostrophe, reopen). Cacti's
+ * cacti_escapeshellarg() is not used because on 1.2.29 and 1.3 it relies
+ * on PHP's escapeshellarg(), whose '\'' form ends the argument early in
+ * RRDtool. A tag description therefore can neither end the argument nor
+ * start another argument or RRDtool command. Called from
  * plugin_tags_rrd_graph_graph_options().
  *
  * @param string $label The legend text, usually built from a tag description.
@@ -149,9 +207,10 @@ function tags_list_sql_order(string $sql_table): string {
  * @return string The quoted legend argument, ending in a left-justify (\l).
  */
 function plugin_tags_rrd_legend(string $label): string {
-	$label = str_replace(["\r", "\n"], ' ', $label);
+	$label = str_replace(["\r", "\n", "\0"], [' ', ' ', ''], $label);
+	$label = str_replace(['"', ':'], ['\"', '\:'], $label) . '\\l';
 
-	return cacti_escapeshellarg(rrdtool_escape_string($label) . '\\l');
+	return "'" . str_replace("'", "'\"'\"'", $label) . "'";
 }
 
 /**

@@ -89,6 +89,18 @@ it('quotes a grouped legend drawn on its own VRULE', function () {
 	expect($items)->toMatch("/VRULE:100#ff0000:'Device Restart \\(1\\)\\\\: [^\\n]*\\\\l'/");
 });
 
+it('quotes a manual tag legend that fills the grouped legend', function () {
+	$items = tags_test_graph_items(array(
+		tags_test_tag(1, 100, 'restart', 'auto_device_restart'),
+		tags_test_tag(2, 90, "O'Brien's change"),
+		tags_test_tag(3, 80, 'older change'),
+	), 2);
+
+	expect($items)->toContain("VRULE:90#ff0000:'")
+		->and($items)->toContain("O'\"'\"'Brien'\"'\"'s change\\l'")
+		->and($items)->not->toContain('older change');
+});
+
 it('quotes a grouped legend printed as a COMMENT when its VRULE is not drawn', function () {
 	$tags = array();
 
@@ -109,6 +121,5 @@ it('requires POST and the manage realm for tag changes in tags.php', function ()
 
 	expect($source)->toContain("api_plugin_user_realm_auth('tags_manage.php')")
 		->and($source)->toContain("['save', 'actions'], true) && (\$_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'")
-		->and($source)->toContain('is_device_allowed($host_id)')
-		->and($source)->toContain('is_graph_allowed($graph_id)');
+		->and($source)->toContain("plugin_tags_save_denied(\$resolved['denied'])");
 });

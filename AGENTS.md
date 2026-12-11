@@ -102,7 +102,7 @@ This plugin implements the `plugin_tags_has_data()` / `plugin_tags_remove_data()
 
 ## Internationalization
 
-ALL user-facing strings MUST use `__()` with the `'tags'` text domain.
+ALL user-facing strings MUST use a translation helper (`__()`, `__n()`, `__esc()`, etc.) with the `'tags'` text domain.
 
 ## Plugin Architecture
 
@@ -124,6 +124,8 @@ api_plugin_register_hook('tags', 'run_data_query',           'plugin_tags_data_q
 
 api_plugin_register_realm('tags', 'tags.php', __('Plugin Tags - view', 'tags'), 1);
 ```
+
+`plugin_tags_setup_manage_realm()` (`include/database.php`) registers the second realm, **Plugin Tags - Manage**, on the pseudo file `tags_manage.php`; `tags.php` checks it with `api_plugin_user_realm_auth('tags_manage.php')` before any add/edit/save/bulk action. Keep `setup` in that function's name: Cacti's `api_plugin_valid_entrypoint()` only accepts realm registration from functions named for install/upgrade/setup.
 
 ### Automatic Tag Events
 Automatic tags (device restart, reindex, plugin enable/disable/update, Cacti version change) are recorded as timestamped events in `plugin_tags_event`/`plugin_tags_event_archive`; keep new automatic-tag triggers consistent with this event-log pattern rather than storing derived state ad hoc.
@@ -188,9 +190,10 @@ existing code or adding new code, not just in dedicated cleanup passes:
 - **Use `html_escape_request_var()`.** Prefer it over the `html_escape(get_request_var(...))` call
   chain.
 - **Harden `unserialize()`.** Always pass `['allow_classes' => false]` as the second argument.
-- **i18n text domain.** Every `__()`/`__esc()` call must include this plugin's text domain as the
-  final argument, except when deliberately comparing against a literal, untranslated Cacti-core
-  label.
+- **i18n text domain.** Every translation helper call (`__()`, `__n()`, `__x()`, `__xn()`,
+  `__gettext()`, and their `__esc*()` variants such as `__esc()` and `__esc_n()`) must include
+  this plugin's text domain as the final argument, except when deliberately reusing a literal,
+  untranslated Cacti-core label.
 - **Plugin table-creation API.** Use `api_plugin_db_table_create()`/`api_plugin_db_add_column()`
   (from Cacti core's `lib/plugins.php`) instead of raw `CREATE TABLE`/`ALTER TABLE ... ADD COLUMN`.
   Both are idempotent (safe no-ops when already applied), so the same call can run unconditionally

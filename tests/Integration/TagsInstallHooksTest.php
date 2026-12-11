@@ -50,8 +50,10 @@ it('registers every hook tags depends on, its realm, and provisions its tables',
 		expect($hooks[$expected]['file'])->toBe($expectedFile);
 	}
 
-	expect($GLOBALS['__test_registered_realms'])->toHaveCount(1);
+	expect($GLOBALS['__test_registered_realms'])->toHaveCount(2);
 	expect($GLOBALS['__test_registered_realms'][0]['file'])->toBe('tags.php');
+	expect($GLOBALS['__test_registered_realms'][1]['file'])->toBe('tags_manage.php');
+	expect($GLOBALS['__test_registered_realms'][1]['enabled'])->toBeFalse();
 
 	$createdTables = array_values(array_unique(array_map(function ($call) {
 		return $call['table'];
@@ -65,4 +67,34 @@ it('registers every hook tags depends on, its realm, and provisions its tables',
 		'plugin_tags_uptime',
 		'plugin_tags_state',
 	));
+});
+
+it('does not re-register the manage realm or re-grant it once it exists', function () {
+	$GLOBALS['__test_db_fetch_cell_prepared_return'] = '7';
+
+	plugin_tags_setup_manage_realm();
+
+	$GLOBALS['__test_db_fetch_cell_prepared_return'] = '';
+
+	expect($GLOBALS['__test_registered_realms'])->toBeEmpty();
+	expect(array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_contains($call['sql'] ?? '', 'user_auth')))->toBeEmpty();
+});
+
+it('grants a newly added manage realm to every user and group holding the view realm', function () {
+	// realm lookups: manage realm missing, then manage id 12, view id 3
+	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = array('', '12', '3');
+	$GLOBALS['__test_existing_tables']              = array('user_auth_group_realm');
+
+	plugin_tags_setup_manage_realm();
+
+	$GLOBALS['__test_existing_tables'] = array();
+
+	$grants = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_contains($call['sql'] ?? '', 'INSERT IGNORE INTO user_auth')));
+
+	expect($GLOBALS['__test_registered_realms'])->toHaveCount(1);
+	expect($grants)->toHaveCount(2);
+	expect($grants[0]['sql'])->toContain('user_auth_realm');
+	expect($grants[1]['sql'])->toContain('user_auth_group_realm');
+	expect($grants[0]['params'])->toBe(array(112, 103));
+	expect($grants[1]['params'])->toBe(array(112, 103));
 });

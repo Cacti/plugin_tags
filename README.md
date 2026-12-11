@@ -25,11 +25,11 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_tags/blob/develop/INFO) | 0.1 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_tags/blob/develop/INFO) | 1.0 | 1.2.29 |
 
-No GitHub release is published for this repository. The source version above
-is not a published-release designation. Follow the development caveats and
-requirements in this README before deployment.
+Published versions are listed on the
+[Releases](https://github.com/Cacti/plugin_tags/releases) page. Follow the
+README of the matching release tag when deploying a published version.
 
 Install this plugin in **`<cacti-root>/plugins/tags`**, using the directory
 name `tags` rather than `plugin_tags`.
@@ -56,8 +56,16 @@ $(document).off('click.cactiReturnTo', '.cactiReturnTo')
 To install the Tags plugin, simply copy the plugin_tags directory to
 Cacti's plugins directory and rename it to simply 'tags'. Once you have done
 this, goto Cacti's Plugin Management page, Install and Enable the Tags plugin. Once
-this is complete, you can grant users the **Plugin Tags - view** realm, which
-is the only realm the plugin registers.
+this is complete, grant users the plugin's realms:
+
+* **Plugin Tags - view** - list tags under Management -> Tags.
+* **Plugin Tags - Manage** - add, edit, delete, enable, disable and archive
+  tags. Users can only tag devices and graphs they are permitted to view.
+
+When upgrading from an earlier version, every user and user group that held
+**Plugin Tags - view** is also granted **Plugin Tags - Manage**, so existing
+access is unchanged. Remove the manage realm from anyone who should only list
+tags.
 
 Go to Management -> Tags
 

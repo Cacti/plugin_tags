@@ -50,8 +50,10 @@ it('registers every hook tags depends on, its realm, and provisions its tables',
 		expect($hooks[$expected]['file'])->toBe($expectedFile);
 	}
 
-	expect($GLOBALS['__test_registered_realms'])->toHaveCount(1);
+	expect($GLOBALS['__test_registered_realms'])->toHaveCount(2);
 	expect($GLOBALS['__test_registered_realms'][0]['file'])->toBe('tags.php');
+	expect($GLOBALS['__test_registered_realms'][1]['file'])->toBe('tags_manage.php');
+	expect($GLOBALS['__test_registered_realms'][1]['enabled'])->toBeFalse();
 
 	$createdTables = array_values(array_unique(array_map(function ($call) {
 		return $call['table'];
@@ -65,4 +67,15 @@ it('registers every hook tags depends on, its realm, and provisions its tables',
 		'plugin_tags_uptime',
 		'plugin_tags_state',
 	));
+});
+
+it('does not re-register the manage realm or re-grant it once it exists', function () {
+	$GLOBALS['__test_db_fetch_cell_prepared_return'] = '7';
+
+	plugin_tags_setup_manage_realm();
+
+	$GLOBALS['__test_db_fetch_cell_prepared_return'] = '';
+
+	expect($GLOBALS['__test_registered_realms'])->toBeEmpty();
+	expect(array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_contains($call['sql'] ?? '', 'user_auth')))->toBeEmpty();
 });

@@ -42,8 +42,9 @@ function plugin_tags_csp_nonce(): string {
  * Installs the tags plugin: registers its Cacti hooks (draw_navigation_text,
  * config_arrays, config_settings, page_head, poller_bottom, device_remove,
  * rrd_graph_graph_options, graph_buttons, graph_buttons_thumbnails,
- * api_device_save, run_data_query), adds its tags.php realm, and creates
- * its database tables. Invoked by Cacti's plugin architecture when an
+ * api_device_save, run_data_query), adds its tags.php (list) and
+ * tags_manage.php (manage) realms, and creates its database tables.
+ * Invoked by Cacti's plugin architecture when an
  * administrator installs this plugin from Console > Plugin Management.
  *
  * @return void
@@ -71,6 +72,7 @@ function plugin_tags_install(): void {
 	include_once($config['base_path'] . '/plugins/tags/include/database.php');
 
 	plugin_tags_setup_table();
+	plugin_tags_setup_manage_realm();
 }
 
 /**

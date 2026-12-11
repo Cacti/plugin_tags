@@ -138,6 +138,23 @@ function tags_list_sql_order(string $sql_table): string {
 }
 
 /**
+ * Quotes tag legend text as a single RRDtool graph argument the same way
+ * Cacti core quotes its own legend text. Line breaks are flattened, and
+ * colons and quotes are escaped, so a tag description can neither end the
+ * argument nor start another argument or RRDtool command. Called from
+ * plugin_tags_rrd_graph_graph_options().
+ *
+ * @param string $label The legend text, usually built from a tag description.
+ *
+ * @return string The quoted legend argument, ending in a left-justify (\l).
+ */
+function plugin_tags_rrd_legend(string $label): string {
+	$label = str_replace(["\r", "\n"], ' ', $label);
+
+	return cacti_escapeshellarg(rrdtool_escape_string($label) . '\\l');
+}
+
+/**
  * Writes $message to the Cacti log, prefixed 'DEBUG:', when selective
  * debugging is enabled for this plugin. Called throughout poller_tags.php
  * wherever verbose diagnostic output is useful.
@@ -689,9 +706,8 @@ function plugin_tags_rrd_graph_graph_options($data) {
 			foreach ($tags as $tag) {
 				$color = array_key_exists($tag['color'], $all_colors) ? $tag['color'] : '999999';
 				$label = date('y-m-d H:i', $tag['tag_time']) . ' ' . $tag['description'];
-				$label = str_replace(':', '\\:', $label);
 
-				$add[] = RRD_NL . 'VRULE:' . $tag['tag_time'] . "#$color:'$label\l'" . RRD_NL;
+				$add[] = RRD_NL . 'VRULE:' . $tag['tag_time'] . "#$color:" . plugin_tags_rrd_legend($label) . RRD_NL;
 			}
 		} else {
 			$automatic_groups = [];
@@ -754,7 +770,7 @@ function plugin_tags_rrd_graph_graph_options($data) {
 			$legend_by_id = [];
 
 			foreach ($legend_entries as $entry) {
-				$legend_by_id[$entry['tag']['id']] = str_replace(':', '\\:', $entry['label']);
+				$legend_by_id[$entry['tag']['id']] = plugin_tags_rrd_legend($entry['label']);
 			}
 
 			$rendered_legend_ids = [];
@@ -764,7 +780,7 @@ function plugin_tags_rrd_graph_graph_options($data) {
 				$line  = 'VRULE:' . $tag['tag_time'] . "#$color";
 
 				if (isset($legend_by_id[$tag['id']])) {
-					$line .= ":'" . $legend_by_id[$tag['id']] . "\l'";
+					$line .= ':' . $legend_by_id[$tag['id']];
 					$rendered_legend_ids[$tag['id']] = true;
 				}
 
@@ -773,8 +789,7 @@ function plugin_tags_rrd_graph_graph_options($data) {
 
 			foreach ($legend_entries as $entry) {
 				if (!isset($rendered_legend_ids[$entry['tag']['id']])) {
-					$label = str_replace(':', '\\:', $entry['label']);
-					$add[] = 'COMMENT:"' . $label . '\l"' . RRD_NL;
+					$add[] = 'COMMENT:' . $legend_by_id[$entry['tag']['id']] . RRD_NL;
 				}
 			}
 		}

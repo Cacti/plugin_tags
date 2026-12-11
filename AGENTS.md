@@ -125,6 +125,8 @@ api_plugin_register_hook('tags', 'run_data_query',           'plugin_tags_data_q
 api_plugin_register_realm('tags', 'tags.php', __('Plugin Tags - view', 'tags'), 1);
 ```
 
+`plugin_tags_setup_manage_realm()` (`include/database.php`) registers the second realm, **Plugin Tags - Manage**, on the pseudo file `tags_manage.php`; `tags.php` checks it with `api_plugin_user_realm_auth('tags_manage.php')` before any add/edit/save/bulk action. Keep `setup` in that function's name: Cacti's `api_plugin_valid_entrypoint()` only accepts realm registration from functions named for install/upgrade/setup.
+
 ### Automatic Tag Events
 Automatic tags (device restart, reindex, plugin enable/disable/update, Cacti version change) are recorded as timestamped events in `plugin_tags_event`/`plugin_tags_event_archive`; keep new automatic-tag triggers consistent with this event-log pattern rather than storing derived state ad hoc.
 

@@ -46,6 +46,7 @@ function plugin_tags_upgrade(): bool {
 	db_execute_prepared('UPDATE plugin_config SET version = ? WHERE directory = ?', [$new, 'tags']);
 
 	plugin_tags_setup_state_table();
+	plugin_tags_setup_manage_realm();
 
 	if ($new != $old) {
 		tags_prune_files();
@@ -127,4 +128,61 @@ function plugin_tags_setup_state_table(): void {
 	$data['comment']   = 'Holds Tags plugin state transitions';
 
 	api_plugin_db_table_create('tags', 'plugin_tags_state', $data);
+}
+
+/**
+ * Registers the "Plugin Tags - Manage" realm, which is required to create,
+ * edit, delete, enable/disable and archive tags (the tags.php realm only
+ * lists them). The realm is keyed to the pseudo file tags_manage.php and
+ * checked with api_plugin_user_realm_auth(). When the realm is first added
+ * to an existing install, every user and user group that already holds
+ * the tags.php realm is granted it too, so upgrading does not take away
+ * access anyone had. Called from plugin_tags_install() and
+ * plugin_tags_upgrade(); the function name must keep the word 'setup' so
+ * Cacti's api_plugin_valid_entrypoint() accepts the realm registration.
+ *
+ * @return void
+ */
+function plugin_tags_setup_manage_realm(): void {
+	$manage_id = (int) db_fetch_cell_prepared('SELECT id
+		FROM plugin_realms
+		WHERE plugin = ?
+		AND file = ?',
+		['tags', 'tags_manage.php']);
+
+	if ($manage_id > 0) {
+		return;
+	}
+
+	api_plugin_register_realm('tags', 'tags_manage.php', __('Plugin Tags - Manage', 'tags'), false);
+
+	$manage_id = (int) db_fetch_cell_prepared('SELECT id
+		FROM plugin_realms
+		WHERE plugin = ?
+		AND file = ?',
+		['tags', 'tags_manage.php']);
+
+	$view_id = (int) db_fetch_cell_prepared('SELECT id
+		FROM plugin_realms
+		WHERE plugin = ?
+		AND file = ?',
+		['tags', 'tags.php']);
+
+	if ($manage_id > 0 && $view_id > 0) {
+		db_execute_prepared('INSERT IGNORE INTO user_auth_realm
+			(realm_id, user_id)
+			SELECT ?, user_id
+			FROM user_auth_realm
+			WHERE realm_id = ?',
+			[$manage_id + 100, $view_id + 100]);
+
+		if (db_table_exists('user_auth_group_realm')) {
+			db_execute_prepared('INSERT IGNORE INTO user_auth_group_realm
+				(realm_id, group_id)
+				SELECT ?, group_id
+				FROM user_auth_group_realm
+				WHERE realm_id = ?',
+				[$manage_id + 100, $view_id + 100]);
+		}
+	}
 }

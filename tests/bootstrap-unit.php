@@ -256,6 +256,26 @@ if (!function_exists('html_escape')) {
 	}
 }
 
+// Mirrors Cacti 1.2.x core (lib/functions.php, unix branch).
+if (!function_exists('cacti_escapeshellarg')) {
+	function cacti_escapeshellarg($string, $quote = true) {
+		if ($string == '') {
+			return $string;
+		}
+
+		$string = str_replace(array("\n", "\r"), array('', ''), $string);
+
+		return "'" . str_replace("'", "'\"'\"'", $string) . "'";
+	}
+}
+
+// Mirrors Cacti 1.2.x core (lib/rrd.php).
+if (!function_exists('rrdtool_escape_string')) {
+	function rrdtool_escape_string($text, $ignore_percent = true) {
+		return str_replace(array('"', ':'), array('\"', '\:'), $text);
+	}
+}
+
 if (!function_exists('__')) {
 	function __($text, $domain = '') {
 		return $text;

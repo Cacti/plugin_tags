@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 20:24-0500\n"
+"POT-Creation-Date: 2026-12-10 20:30-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -359,6 +359,10 @@ msgstr ""
 msgid "Plugin state tag color"
 msgstr ""
 
+#: include/database.php
+msgid "Plugin Tags - Manage"
+msgstr ""
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -416,6 +420,10 @@ msgstr ""
 
 #: tags.php
 msgid "Archive"
+msgstr ""
+
+#: tags.php
+msgid "You are not permitted to manage tags."
 msgstr ""
 
 #: tags.php

@@ -38,6 +38,25 @@ $tags_actions_menu = [
 
 set_default_action();
 
+$tags_can_manage = api_plugin_user_realm_auth('tags_manage.php');
+
+if (in_array(get_request_var('action'), ['ajax_hosts', 'ajax_graphs', 'ajax_sites', 'save', 'actions', 'edit'], true) && !$tags_can_manage) {
+	if (str_starts_with(get_request_var('action'), 'ajax_')) {
+		print json_encode([]);
+		exit;
+	}
+
+	raise_message('tags_manage_denied', __('You are not permitted to manage tags.', 'tags'), MESSAGE_LEVEL_ERROR);
+	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false');
+	exit;
+}
+
+// Changes must come from a POST so Cacti's CSRF token check applies.
+if (in_array(get_request_var('action'), ['save', 'actions'], true) && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false');
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'ajax_hosts':
 		get_allowed_ajax_hosts(false, false);
@@ -237,7 +256,7 @@ function form_save(): void {
 
 	if (isset_request_var('save_component')) {
 		$save['id']          = get_filter_request_var('id');
-		$save['description'] = form_input_validate(get_nfilter_request_var('description'), 'description', '', false, 3);
+		$save['description'] = form_input_validate(str_replace(["\r", "\n"], ' ', get_nfilter_request_var('description')), 'description', '', false, 3);
 
 		$available_colors = $tags_colors;
 
@@ -256,13 +275,20 @@ function form_save(): void {
 				$save['host_id']  = 0;
 				$save['graph_id'] = 0;
 			} elseif (get_nfilter_request_var('target') == 'device') {
-				$save['host_id'] = get_filter_request_var('host_id');
-			} elseif (get_nfilter_request_var('target') == 'graph') {
-				$host_id = db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [get_filter_request_var('graph_id')]);
+				$host_id = (int) get_filter_request_var('host_id');
 
-				if ($host_id > 0) {
+				if ($host_id > 0 && is_device_allowed($host_id)) {
+					$save['host_id'] = $host_id;
+				} else {
+					$_SESSION['sess_error_fields']['host_id'] = 'host_id';
+				}
+			} elseif (get_nfilter_request_var('target') == 'graph') {
+				$graph_id = (int) get_filter_request_var('graph_id');
+				$host_id  = db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
+
+				if ($host_id > 0 && is_graph_allowed($graph_id)) {
 					$save['host_id']  = $host_id;
-					$save['graph_id'] = get_filter_request_var('graph_id');
+					$save['graph_id'] = $graph_id;
 				} else {
 					$_SESSION['sess_error_fields']['graph_id'] = 'graph_id';
 				}
@@ -348,6 +374,12 @@ function tags_edit(): void {
 	}
 
 	$tags_fields['host_id']['id'] = $data['host_id'] ?? '';
+
+	// The classic theme and the autocomplete-off setting render these as full
+	// select lists, so limit them to what the user may see.
+	if (get_selected_theme() == 'classic' || read_config_option('autocomplete') > 0) {
+		tags_limit_edit_lists();
+	}
 
 	if (isset($data['host_id']) && $data['host_id'] > 0) {
 		$tags_fields['host_id']['value'] = db_fetch_cell_prepared('SELECT description FROM host WHERE id = ?', [$data['host_id']]);
@@ -526,7 +558,7 @@ function request_validation(): void {
  *                                    directly here.
  */
 function tags_list() {
-	global $config, $tags_actions_menu, $tags_colors, $tags_target, $tags_type;
+	global $config, $tags_actions_menu, $tags_colors, $tags_target, $tags_type, $tags_can_manage;
 
 	$sql_table = 'plugin_tags_event';
 
@@ -652,7 +684,14 @@ function tags_list() {
 			$row['type']  = tags_is_automatic_type($row['type']) ? __('Yes', 'tags') : __('No', 'tags');
 
 			form_alternate_row('line' . $row['id'], false, $row['enabled']);
-			form_selectable_cell("<span class='color-box' style='--tagcolor: " . htmlspecialchars($color) . "'></span><a class='linkEditMain' href='" . html_escape(htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false&action=edit&id=' . $row['id']) . "'>" . html_escape($row['description']) . '</a>', $row['id']);
+
+			if ($tags_can_manage) {
+				$description = "<a class='linkEditMain' href='" . html_escape(htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false&action=edit&id=' . $row['id']) . "'>" . html_escape($row['description']) . '</a>';
+			} else {
+				$description = html_escape($row['description']);
+			}
+
+			form_selectable_cell("<span class='color-box' style='--tagcolor: " . htmlspecialchars($color) . "'></span>" . $description, $row['id']);
 			form_selectable_cell(date('Y-m-d H:i', $row['tag_time']), $row['id']);
 			form_selectable_cell($tags_target[$row['target']], $row['id']);
 			form_selectable_cell(html_escape($row['host_description'] ?? ''), $row['id']);
@@ -673,11 +712,12 @@ function tags_list() {
 		print $nav;
 	}
 
-	if (get_filter_request_var('archive')) {
-		$a = array_slice($tags_actions_menu, 0, 1, true);
-		draw_actions_dropdown($a, 1);
-	} else {
-		draw_actions_dropdown($tags_actions_menu, 1);
+	if ($tags_can_manage) {
+		if (get_filter_request_var('archive')) {
+			draw_actions_dropdown(array_slice($tags_actions_menu, 0, 1, true), 1);
+		} else {
+			draw_actions_dropdown($tags_actions_menu, 1);
+		}
 	}
 
 	print "<input type='hidden' name='is_archive' value='" . (get_nfilter_request_var('archive') ? 1 : 0) . "'>";
@@ -706,7 +746,7 @@ function tags_list() {
  *                                  selector.
  */
 function tags_filter(): void {
-	global $item_rows, $tags_target, $tags_type, $graph_timespans;
+	global $item_rows, $tags_target, $tags_type, $graph_timespans, $tags_can_manage;
 
 	if (get_filter_request_var('host_id')) {
 		$host_id = get_filter_request_var('host_id');
@@ -716,7 +756,7 @@ function tags_filter(): void {
 		$host_id = -1;
 	}
 
-	html_start_box(__('Tags Management', 'tags') , '100%', false, 3, 'center', htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?action=edit');
+	html_start_box(__('Tags Management', 'tags') , '100%', false, 3, 'center', $tags_can_manage ? htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?action=edit' : '');
 
 	?>
 	<tr class='even'>
@@ -1045,4 +1085,37 @@ function tags_get_ajax_sites(): ?array {
 	print json_encode($return);
 
 	return null;
+}
+
+/**
+ * Restricts the edit form's device and graph select lists to the devices
+ * and graphs the current user is permitted to view. Called from
+ * tags_edit() when those fields render as full select lists.
+ *
+ * @return void
+ *
+ * @global array $tags_fields The edit form's field definitions; the
+ *                             host_id and graph_id 'sql' entries are
+ *                             replaced here.
+ */
+function tags_limit_edit_lists(): void {
+	global $tags_fields;
+
+	$total_rows = 0;
+	$devices    = get_allowed_devices('', 'description', '', $total_rows);
+	$device_ids = array_map('intval', array_column($devices, 'id'));
+
+	$tags_fields['host_id']['sql'] = 'SELECT id, description AS name
+		FROM host
+		WHERE id IN (' . (cacti_sizeof($device_ids) ? implode(',', $device_ids) : '0') . ')
+		ORDER BY description';
+
+	$total_rows = 0;
+	$graphs     = get_allowed_graphs('', 'gtg.title_cache', '', $total_rows);
+	$graph_ids  = array_map('intval', array_column($graphs, 'local_graph_id'));
+
+	$tags_fields['graph_id']['sql'] = 'SELECT local_graph_id AS id, title_cache AS name
+		FROM graph_templates_graph
+		WHERE local_graph_id IN (' . (cacti_sizeof($graph_ids) ? implode(',', $graph_ids) : '0') . ')
+		ORDER BY title_cache';
 }

@@ -878,7 +878,7 @@ function tags_filter(): void {
 						</select>
 					</td>
 					<td>
-						<?php print __('From'); ?>
+						<label for='date1'><?php print __('From'); ?></label>
 					</td>
 					<td>
 						<span>
@@ -888,7 +888,7 @@ function tags_filter(): void {
 						</span>
 					</td>
 					<td>
-						<?php print __('To'); ?>
+						<label for='date2'><?php print __('To'); ?></label>
 					</td>
 					<td>
 						<span>

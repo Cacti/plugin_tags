@@ -287,7 +287,8 @@ if (!function_exists('rrdtool_escape_string')) {
 }
 
 if (!function_exists('__')) {
-	function __($text, $domain = '') {
+	// variadic like core: __($text, ...$args, $domain)
+	function __($text, ...$args) {
 		return $text;
 	}
 }

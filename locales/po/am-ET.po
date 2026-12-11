@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Amharic <developers@cacti.net>\n"
@@ -357,6 +357,12 @@ msgstr "የማንኛውም ተሰኪ ሁኔታ ሲቀየር (ማንቃት/ማሰ
 msgid "Plugin state tag color"
 msgstr "የተሰኪ ሁኔታ መለያ ቀለም"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "የመለያዎች ተሰኪ - እይታ"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "ማህደር"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "የሚከተለውን ንጥል ለመሰረዝ 'ቀጥል' የሚለውን ጠቅ ያድርጉ።"
@@ -437,8 +447,11 @@ msgstr[0] "ንጥል ሰርዝ"
 msgstr[1] "ንጥሎችን ሰርዝ"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "የሚከተለውን ንጥል ለማሰናከል 'ቀጥል' የሚለውን ጠቅ ያድርጉ።"
 msgstr[1] "የሚከተሉትን ንጥሎች ለማሰናከል 'ቀጥል' የሚለውን ጠቅ ያድርጉ።"
 
@@ -449,8 +462,11 @@ msgstr[0] "ንጥል አሰናክል"
 msgstr[1] "ንጥሎችን አሰናክል"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "የሚከተለውን ንጥል ለማንቃት 'ቀጥል' የሚለውን ጠቅ ያድርጉ።"
 msgstr[1] "የሚከተሉትን ንጥሎች ለማንቃት 'ቀጥል' የሚለውን ጠቅ ያድርጉ።"
 
@@ -471,6 +487,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "ንጥል በማህደር አስቀምጥ"
 msgstr[1] "ንጥሎችን በማህደር አስቀምጥ"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

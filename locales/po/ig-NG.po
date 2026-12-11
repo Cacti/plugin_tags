@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Igbo <developers@cacti.net>\n"
@@ -357,6 +357,12 @@ msgstr "Mepụta mkpado mgbe ọnọdụ ngwa mgbakwunye ọ bụla gbanwere (gb
 msgid "Plugin state tag color"
 msgstr "Agba mkpado ọnọdụ ngwa mgbakwunye"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Ngwa mgbakwunye Mkpado - nlele"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Chekwaa n'Ebe Nchekwa"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Pịa 'Gaa n'ihu' iji hichapụ ihe na-esonụ."
@@ -435,8 +445,11 @@ msgid_plural "Delete items"
 msgstr[0] "Hichapụ ihe"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Pịa 'Gaa n'ihu' iji gbanyụọ ihe na-esonụ."
 
 #: tags.php
@@ -445,8 +458,11 @@ msgid_plural "Disable items"
 msgstr[0] "Gbanyụọ ihe"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Pịa 'Gaa n'ihu' iji gbanye ihe na-esonụ."
 
 #: tags.php
@@ -463,6 +479,10 @@ msgstr[0] "Pịa 'Gaa n'ihu' iji chekwaa ihe na-esonụ n'ebe nchekwa."
 msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "Chekwaa ihe n'ebe nchekwa"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

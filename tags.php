@@ -280,7 +280,7 @@ function form_save(): void {
 				if ($host_id > 0 && is_device_allowed($host_id)) {
 					$save['host_id'] = $host_id;
 				} elseif ($host_id > 0) {
-					tags_save_denied('host_id');
+					plugin_tags_save_denied('host_id');
 				} else {
 					$_SESSION['sess_error_fields']['host_id'] = 'host_id';
 				}
@@ -292,7 +292,7 @@ function form_save(): void {
 					$save['host_id']  = $host_id;
 					$save['graph_id'] = $graph_id;
 				} elseif ($host_id > 0) {
-					tags_save_denied('graph_id');
+					plugin_tags_save_denied('graph_id');
 				} else {
 					$_SESSION['sess_error_fields']['graph_id'] = 'graph_id';
 				}
@@ -351,7 +351,7 @@ function form_save(): void {
  *
  * @return never Redirects back to the edit form and exits.
  */
-function tags_save_denied(string $field): never {
+function plugin_tags_save_denied(string $field): never {
 	$_SESSION['sess_error_fields'][$field] = $field;
 
 	raise_message('tags_target_denied', __('You are not permitted to tag that device or graph.', 'tags'), MESSAGE_LEVEL_ERROR);
@@ -401,7 +401,7 @@ function tags_edit(): void {
 	// The classic theme and the autocomplete-off setting render these as full
 	// select lists, so limit them to what the user may see.
 	if (get_selected_theme() == 'classic' || read_config_option('autocomplete') > 0) {
-		tags_limit_edit_lists();
+		plugin_tags_limit_edit_lists();
 	}
 
 	if (isset($data['host_id']) && $data['host_id'] > 0) {
@@ -604,7 +604,7 @@ function tags_list() {
 	$rows = max(1, (int) $rows);
 	$page = max(1, (int) get_request_var('page'));
 
-	[$sql_conditions, $sql_params] = tags_list_sql_where($sql_table, $tags_target);
+	[$sql_conditions, $sql_params] = plugin_tags_list_sql_where($sql_table, $tags_target);
 
 	if (get_filter_request_var('tag_timespan') >= GT_CUSTOM) {
 		$graph_start = (int) get_current_graph_start();
@@ -631,7 +631,7 @@ function tags_list() {
 		return true;
 	}
 
-	$sql_order = tags_list_sql_order($sql_table);
+	$sql_order = plugin_tags_list_sql_order($sql_table);
 	$sql_limit = ' LIMIT ' . ($rows * ($page - 1)) . ',' . $rows;
 
 	$total_rows = db_fetch_cell_prepared("SELECT COUNT(*)
@@ -1121,7 +1121,7 @@ function tags_get_ajax_sites(): ?array {
  *                             host_id and graph_id 'sql' entries are
  *                             replaced here.
  */
-function tags_limit_edit_lists(): void {
+function plugin_tags_limit_edit_lists(): void {
 	global $tags_fields;
 
 	$total_rows = 0;

@@ -8,7 +8,7 @@
 */
 
 /*
- * Unit coverage for tags_list_sql_where() and tags_list_sql_order() in
+ * Unit coverage for plugin_tags_list_sql_where() and plugin_tags_list_sql_order() in
  * include/functions.php, which build the Tags list query from request
  * filters using bound parameters and a whitelisted sort.
  */
@@ -31,7 +31,7 @@ it('binds every filter value and qualifies columns with the archive table', func
 		'filter'  => "x' OR 1=1 -- ",
 	));
 
-	[$where, $params] = tags_list_sql_where('plugin_tags_event_archive', $targets);
+	[$where, $params] = plugin_tags_list_sql_where('plugin_tags_event_archive', $targets);
 
 	expect($where)->toBe(array(
 		'plugin_tags_event_archive.host_id = ?',
@@ -46,7 +46,7 @@ it('binds every filter value and qualifies columns with the archive table', func
 it('ignores an unknown target and binds the automatic type pattern', function () use ($targets) {
 	test_set_request(array('target' => 'all" OR "1"="1', 'type' => 'automatic'));
 
-	[$where, $params] = tags_list_sql_where('plugin_tags_event', $targets);
+	[$where, $params] = plugin_tags_list_sql_where('plugin_tags_event', $targets);
 
 	expect($where)->toBe(array('plugin_tags_event.type LIKE ?'));
 	expect($params)->toBe(array('auto\\_%'));
@@ -54,11 +54,11 @@ it('ignores an unknown target and binds the automatic type pattern', function ()
 
 it('sorts only by whitelisted columns and directions', function () {
 	test_set_request(array('sort_column' => 'type', 'sort_direction' => 'desc'));
-	expect(tags_list_sql_order('plugin_tags_event'))->toBe('ORDER BY plugin_tags_event.type DESC');
+	expect(plugin_tags_list_sql_order('plugin_tags_event'))->toBe('ORDER BY plugin_tags_event.type DESC');
 
 	test_set_request(array('sort_column' => 'host_id', 'sort_direction' => 'ASC'));
-	expect(tags_list_sql_order('plugin_tags_event'))->toBe('ORDER BY host_description ASC');
+	expect(plugin_tags_list_sql_order('plugin_tags_event'))->toBe('ORDER BY host_description ASC');
 
 	test_set_request(array('sort_column' => 'id`, (SELECT 1)', 'sort_direction' => 'ASC, SLEEP 5'));
-	expect(tags_list_sql_order('plugin_tags_event_archive'))->toBe('ORDER BY plugin_tags_event_archive.tag_time ASC');
+	expect(plugin_tags_list_sql_order('plugin_tags_event_archive'))->toBe('ORDER BY plugin_tags_event_archive.tag_time ASC');
 });

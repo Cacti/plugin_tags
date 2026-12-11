@@ -71,7 +71,7 @@ function tags_is_automatic_type($type): bool {
  * @return array{0: array<int, string>, 1: array<int, mixed>} The WHERE
  *               conditions (to be joined with AND) and their parameters.
  */
-function tags_list_sql_where(string $sql_table, array $tags_target): array {
+function plugin_tags_list_sql_where(string $sql_table, array $tags_target): array {
 	$sql_where  = [];
 	$sql_params = [];
 
@@ -119,7 +119,7 @@ function tags_list_sql_where(string $sql_table, array $tags_target): array {
  *
  * @return string The ORDER BY clause.
  */
-function tags_list_sql_order(string $sql_table): string {
+function plugin_tags_list_sql_order(string $sql_table): string {
 	$columns = [
 		'description' => "$sql_table.description",
 		'tag_time'    => "$sql_table.tag_time",

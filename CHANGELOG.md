@@ -2,7 +2,7 @@
 
 --- 1.0 ---
 
-* security: Pass tag legend text to RRDtool as one quoted argument, as Cacti core does for its own legend text, and remove line breaks from tag descriptions on save. A tag description can no longer add RRDtool graph arguments. On Cacti releases that pass line breaks through to RRDtool, it can no longer run another RRDtool command. A description containing an apostrophe no longer stops graphs from rendering
+* security: Quote tag legend text as one argument for RRDtool's own command parser, which Cacti uses to draw graphs, and remove line breaks from tag descriptions on save. The plugin quotes the text itself because Cacti 1.2.29 and 1.3 quote apostrophes in a form RRDtool does not read. A tag description can no longer add RRDtool graph arguments. On Cacti releases that pass line breaks through to RRDtool, it can no longer run another RRDtool command. A description containing an apostrophe no longer stops graphs from rendering
 * security: Add the "Plugin Tags - Manage" realm, which is now required to add, edit, delete, enable, disable or archive tags; the "Plugin Tags - view" realm only lists them. On upgrade, every user and user group that held the view realm is granted the manage realm
 * security: Accept a device or graph tag only for a device or graph the user is permitted to view, and limit the edit form's device and graph lists to those devices and graphs
 * security: Require POST to save a tag or apply a bulk action, so Cacti's CSRF check covers every change

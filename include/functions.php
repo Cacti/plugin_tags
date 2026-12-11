@@ -138,10 +138,16 @@ function tags_list_sql_order(string $sql_table): string {
 }
 
 /**
- * Quotes tag legend text as a single RRDtool graph argument the same way
- * Cacti core quotes its own legend text. Line breaks are flattened, and
- * colons and quotes are escaped, so a tag description can neither end the
- * argument nor start another argument or RRDtool command. Called from
+ * Quotes tag legend text as a single argument for RRDtool's own command
+ * parser (`rrdtool -`), which Cacti uses to render graphs. Line breaks and
+ * NUL bytes are removed, colons and double quotes are escaped as Cacti
+ * core does for its legend text, and the text is wrapped in apostrophes.
+ * RRDtool's parser has no backslash escape, so an apostrophe is written
+ * as '"'"' (close, double-quoted apostrophe, reopen). Cacti's
+ * cacti_escapeshellarg() is not used because on 1.2.29 and 1.3 it relies
+ * on PHP's escapeshellarg(), whose '\'' form ends the argument early in
+ * RRDtool. A tag description therefore can neither end the argument nor
+ * start another argument or RRDtool command. Called from
  * plugin_tags_rrd_graph_graph_options().
  *
  * @param string $label The legend text, usually built from a tag description.
@@ -149,9 +155,10 @@ function tags_list_sql_order(string $sql_table): string {
  * @return string The quoted legend argument, ending in a left-justify (\l).
  */
 function plugin_tags_rrd_legend(string $label): string {
-	$label = str_replace(["\r", "\n"], ' ', $label);
+	$label = str_replace(["\r", "\n", "\0"], [' ', ' ', ''], $label);
+	$label = str_replace(['"', ':'], ['\"', '\:'], $label) . '\\l';
 
-	return cacti_escapeshellarg(rrdtool_escape_string($label) . '\\l');
+	return "'" . str_replace("'", "'\"'\"'", $label) . "'";
 }
 
 /**

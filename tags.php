@@ -40,7 +40,7 @@ set_default_action();
 
 $tags_can_manage = api_plugin_user_realm_auth('tags_manage.php');
 
-if (in_array(get_request_var('action'), ['ajax_hosts', 'ajax_graphs', 'ajax_sites', 'save', 'actions', 'edit'], true) && !$tags_can_manage) {
+if (in_array(get_request_var('action'), ['ajax_graphs', 'ajax_sites', 'save', 'actions', 'edit'], true) && !$tags_can_manage) {
 	if (str_starts_with(get_request_var('action'), 'ajax_')) {
 		print json_encode([]);
 		exit;
@@ -279,6 +279,8 @@ function form_save(): void {
 
 				if ($host_id > 0 && is_device_allowed($host_id)) {
 					$save['host_id'] = $host_id;
+				} elseif ($host_id > 0) {
+					tags_save_denied('host_id');
 				} else {
 					$_SESSION['sess_error_fields']['host_id'] = 'host_id';
 				}
@@ -289,6 +291,8 @@ function form_save(): void {
 				if ($host_id > 0 && is_graph_allowed($graph_id)) {
 					$save['host_id']  = $host_id;
 					$save['graph_id'] = $graph_id;
+				} elseif ($host_id > 0) {
+					tags_save_denied('graph_id');
 				} else {
 					$_SESSION['sess_error_fields']['graph_id'] = 'graph_id';
 				}
@@ -334,6 +338,25 @@ function form_save(): void {
 			header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false');
 		}
 	}
+	exit;
+}
+
+/**
+ * Stops a tag save because the user may not view the chosen device or
+ * graph. Unlike an ordinary field error, which form_save() drops for an
+ * existing tag so the rest of the tag still saves, a denied target must
+ * not save anything. Called from form_save().
+ *
+ * @param string $field The denied form field ('host_id' or 'graph_id').
+ *
+ * @return never Redirects back to the edit form and exits.
+ */
+function tags_save_denied(string $field): never {
+	$_SESSION['sess_error_fields'][$field] = $field;
+
+	raise_message('tags_target_denied', __('You are not permitted to tag that device or graph.', 'tags'), MESSAGE_LEVEL_ERROR);
+
+	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false&action=edit&id=' . get_filter_request_var('id'));
 	exit;
 }
 

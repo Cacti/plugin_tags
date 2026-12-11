@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/core/ko/>\n"
@@ -357,6 +357,12 @@ msgstr "플러그인 상태가 변경(활성화/비활성화/업그레이드)될
 msgid "Plugin state tag color"
 msgstr "플러그인 상태 태그 색상"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "태그 플러그인 - 보기"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "아카이브"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "다음 항목을 삭제하려면 '계속'을 클릭하세요."
@@ -435,8 +445,11 @@ msgid_plural "Delete items"
 msgstr[0] "항목 삭제"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "다음 항목을 비활성화하려면 '계속'을 클릭하세요."
 
 #: tags.php
@@ -445,8 +458,11 @@ msgid_plural "Disable items"
 msgstr[0] "항목 비활성화"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "다음 항목을 활성화하려면 '계속'을 클릭하세요."
 
 #: tags.php
@@ -463,6 +479,10 @@ msgstr[0] "다음 항목을 아카이브하려면 '계속'을 클릭하세요."
 msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "항목 아카이브"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

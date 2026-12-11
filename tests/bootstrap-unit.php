@@ -115,6 +115,11 @@ if (!function_exists('db_fetch_assoc')) {
 
 if (!function_exists('db_fetch_assoc_prepared')) {
 	function db_fetch_assoc_prepared($sql, $params = array()) {
+		// Tests may queue one result per call; an empty queue returns no rows.
+		if (!empty($GLOBALS['__test_db_fetch_assoc_prepared_queue'])) {
+			return array_shift($GLOBALS['__test_db_fetch_assoc_prepared_queue']);
+		}
+
 		return array();
 	}
 }
@@ -143,6 +148,11 @@ $GLOBALS['__test_db_fetch_cell_prepared_return'] = '';
 
 if (!function_exists('db_fetch_cell_prepared')) {
 	function db_fetch_cell_prepared($sql, $params = array()) {
+		// Tests may queue one result per call before falling back to the fixed value.
+		if (!empty($GLOBALS['__test_db_fetch_cell_prepared_queue'])) {
+			return array_shift($GLOBALS['__test_db_fetch_cell_prepared_queue']);
+		}
+
 		return $GLOBALS['__test_db_fetch_cell_prepared_return'];
 	}
 }
@@ -202,7 +212,7 @@ if (!function_exists('api_plugin_register_realm')) {
 
 if (!function_exists('db_table_exists')) {
 	function db_table_exists($table) {
-		return false;
+		return in_array($table, $GLOBALS['__test_existing_tables'] ?? array(), true);
 	}
 }
 

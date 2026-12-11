@@ -290,7 +290,8 @@ function plugin_tags_draw_navigation_text($nav) {
 function plugin_tags_config_settings(): void {
 	global $config, $tabs, $settings;
 
-	include_once($config['base_path'] . '/plugins/tags/include/arrays.php');
+	// not include_once: the graph hook may already have loaded arrays.php in function scope
+	include($config['base_path'] . '/plugins/tags/include/arrays.php');
 
 	$tabs['tags'] = __('Tags', 'tags');
 }

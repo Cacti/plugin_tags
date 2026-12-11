@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Bulgarian <https://translate.cacti.net/projects/cacti/core/bg/>\n"
@@ -357,6 +357,12 @@ msgstr "Създава етикет при промяна на състояни�
 msgid "Plugin state tag color"
 msgstr "Цвят на етикета за състояние на приставка"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Приставка Етикети - преглед"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Архивирай"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Натиснете 'Продължи', за да изтриете следния елемент."
@@ -437,8 +447,11 @@ msgstr[0] "Изтрий елемент"
 msgstr[1] "Изтрий елементи"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Натиснете 'Продължи', за да изключите следния елемент."
 msgstr[1] "Натиснете 'Продължи', за да изключите следните елементи."
 
@@ -449,8 +462,11 @@ msgstr[0] "Изключи елемент"
 msgstr[1] "Изключи елементи"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Натиснете 'Продължи', за да включите следния елемент."
 msgstr[1] "Натиснете 'Продължи', за да включите следните елементи."
 
@@ -471,6 +487,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "Архивирай елемент"
 msgstr[1] "Архивирай елементи"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

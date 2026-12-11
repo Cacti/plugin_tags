@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Latvian <https://translate.cacti.net/projects/cacti/core/lv/>\n"
@@ -357,6 +357,12 @@ msgstr "Izveidot birku, kad mainās jebkura spraudņa statuss (iespējošana/ats
 msgid "Plugin state tag color"
 msgstr "Spraudņa stāvokļa birkas krāsa"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Spraudnis Birkas - skatījums"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Arhivēt"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Noklikšķiniet uz 'Turpināt', lai dzēstu tālāk norādītos vienumus."
@@ -439,8 +449,11 @@ msgstr[1] "Dzēst vienumu"
 msgstr[2] "Dzēst vienumus"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Noklikšķiniet uz 'Turpināt', lai atspējotu tālāk norādītos vienumus."
 msgstr[1] "Noklikšķiniet uz 'Turpināt', lai atspējotu tālāk norādīto vienumu."
 msgstr[2] "Noklikšķiniet uz 'Turpināt', lai atspējotu tālāk norādītos vienumus."
@@ -453,8 +466,11 @@ msgstr[1] "Atspējot vienumu"
 msgstr[2] "Atspējot vienumus"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Noklikšķiniet uz 'Turpināt', lai iespējotu tālāk norādītos vienumus."
 msgstr[1] "Noklikšķiniet uz 'Turpināt', lai iespējotu tālāk norādīto vienumu."
 msgstr[2] "Noklikšķiniet uz 'Turpināt', lai iespējotu tālāk norādītos vienumus."
@@ -479,6 +495,10 @@ msgid_plural "Archive items"
 msgstr[0] "Arhivēt vienumus"
 msgstr[1] "Arhivēt vienumu"
 msgstr[2] "Arhivēt vienumus"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

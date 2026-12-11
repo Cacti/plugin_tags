@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: French (Senegal) <developers@cacti.net>\n"
@@ -357,6 +357,12 @@ msgstr "Créer une étiquette lorsque l'état d'un plugin change (activer/désac
 msgid "Plugin state tag color"
 msgstr "Couleur d'étiquette d'état de plugin"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Plugin Étiquettes - affichage"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Archiver"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Cliquez sur 'Continuer' pour supprimer l'élément suivant."
@@ -437,8 +447,11 @@ msgstr[0] "Supprimer l'élément"
 msgstr[1] "Supprimer les éléments"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Cliquez sur 'Continuer' pour désactiver l'élément suivant."
 msgstr[1] "Cliquez sur 'Continuer' pour désactiver les éléments suivants."
 
@@ -449,8 +462,11 @@ msgstr[0] "Désactiver l'élément"
 msgstr[1] "Désactiver les éléments"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Cliquez sur 'Continuer' pour activer l'élément suivant."
 msgstr[1] "Cliquez sur 'Continuer' pour activer les éléments suivants."
 
@@ -471,6 +487,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "Archiver l'élément"
 msgstr[1] "Archiver les éléments"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

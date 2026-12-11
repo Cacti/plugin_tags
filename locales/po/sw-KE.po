@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Swahili <developers@cacti.net>\n"
@@ -357,6 +357,12 @@ msgstr "Unda lebo wakati hali ya programu-jalizi yoyote inapobadilika (wezesha/l
 msgid "Plugin state tag color"
 msgstr "Rangi ya lebo ya hali ya programu-jalizi"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Programu-jalizi ya Lebo - tazama"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Weka kwenye Kumbukumbu"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Bofya 'Endelea' ili kufuta kipengee kifuatacho."
@@ -437,8 +447,11 @@ msgstr[0] "Futa kipengee"
 msgstr[1] "Futa vipengee"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Bofya 'Endelea' ili kulemaza kipengee kifuatacho."
 msgstr[1] "Bofya 'Endelea' ili kulemaza vipengee vifuatavyo."
 
@@ -449,8 +462,11 @@ msgstr[0] "Lemaza kipengee"
 msgstr[1] "Lemaza vipengee"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Bofya 'Endelea' ili kuwezesha kipengee kifuatacho."
 msgstr[1] "Bofya 'Endelea' ili kuwezesha vipengee vifuatavyo."
 
@@ -471,6 +487,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "Weka kipengee kwenye kumbukumbu"
 msgstr[1] "Weka vipengee kwenye kumbukumbu"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

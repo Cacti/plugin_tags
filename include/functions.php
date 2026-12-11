@@ -138,6 +138,58 @@ function plugin_tags_list_sql_order(string $sql_table): string {
 }
 
 /**
+ * Works out the device, graph and site columns to save for a tag's
+ * target, checking that the user may view the chosen device or graph.
+ * A permission failure is reported separately from an ordinary field
+ * error: form_save() in tags.php drops field errors for an existing tag
+ * and saves the rest, but must save nothing when access is denied.
+ *
+ * @param string $target   The validated target ('all', 'device', 'graph', 'site' or 'primary').
+ * @param int    $host_id  The requested device id.
+ * @param int    $graph_id The requested graph id.
+ * @param int    $site_id  The requested site id.
+ *
+ * @return array{fields: array<string, int>, errors: array<int, string>, denied: string}
+ *               Columns to save, fields with ordinary errors, and the
+ *               field whose device or graph was denied ('' when none).
+ */
+function plugin_tags_save_target_fields(string $target, int $host_id, int $graph_id, int $site_id): array {
+	$result = ['fields' => [], 'errors' => [], 'denied' => ''];
+
+	if ($target == 'all') {
+		$result['fields'] = ['host_id' => 0, 'graph_id' => 0];
+	} elseif ($target == 'device') {
+		if ($host_id > 0 && is_device_allowed($host_id)) {
+			$result['fields']['host_id'] = $host_id;
+		} elseif ($host_id > 0) {
+			$result['denied'] = 'host_id';
+		} else {
+			$result['errors'][] = 'host_id';
+		}
+	} elseif ($target == 'graph') {
+		$graph_host_id = (int) db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
+
+		if ($graph_host_id > 0 && is_graph_allowed($graph_id)) {
+			$result['fields'] = ['host_id' => $graph_host_id, 'graph_id' => $graph_id];
+		} elseif ($graph_host_id > 0) {
+			$result['denied'] = 'graph_id';
+		} else {
+			$result['errors'][] = 'graph_id';
+		}
+	} elseif ($target == 'site') {
+		$found_site_id = (int) db_fetch_cell_prepared('SELECT id FROM sites WHERE id = ?', [$site_id]);
+
+		if ($found_site_id > 0) {
+			$result['fields']['site_id'] = $found_site_id;
+		} else {
+			$result['errors'][] = 'site_id';
+		}
+	}
+
+	return $result;
+}
+
+/**
  * Quotes tag legend text as a single argument for RRDtool's own command
  * parser (`rrdtool -`), which Cacti uses to render graphs. Line breaks and
  * NUL bytes are removed, colons and double quotes are escaped as Cacti

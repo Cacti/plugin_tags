@@ -271,39 +271,21 @@ function form_save(): void {
 		} else {
 			$save['target'] = get_nfilter_request_var('target');
 
-			if (get_nfilter_request_var('target') == 'all') {
-				$save['host_id']  = 0;
-				$save['graph_id'] = 0;
-			} elseif (get_nfilter_request_var('target') == 'device') {
-				$host_id = (int) get_filter_request_var('host_id');
+			$resolved = plugin_tags_save_target_fields(
+				$save['target'],
+				(int) get_filter_request_var('host_id'),
+				(int) get_filter_request_var('graph_id'),
+				(int) get_filter_request_var('site_id')
+			);
 
-				if ($host_id > 0 && is_device_allowed($host_id)) {
-					$save['host_id'] = $host_id;
-				} elseif ($host_id > 0) {
-					plugin_tags_save_denied('host_id');
-				} else {
-					$_SESSION['sess_error_fields']['host_id'] = 'host_id';
-				}
-			} elseif (get_nfilter_request_var('target') == 'graph') {
-				$graph_id = (int) get_filter_request_var('graph_id');
-				$host_id  = db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
+			if ($resolved['denied'] !== '') {
+				plugin_tags_save_denied($resolved['denied']);
+			}
 
-				if ($host_id > 0 && is_graph_allowed($graph_id)) {
-					$save['host_id']  = $host_id;
-					$save['graph_id'] = $graph_id;
-				} elseif ($host_id > 0) {
-					plugin_tags_save_denied('graph_id');
-				} else {
-					$_SESSION['sess_error_fields']['graph_id'] = 'graph_id';
-				}
-			} elseif (get_nfilter_request_var('target') == 'site') {
-				$site_id = db_fetch_cell_prepared('SELECT id FROM sites WHERE id = ?', [get_filter_request_var('site_id')]);
+			$save = array_merge($save, $resolved['fields']);
 
-				if ($site_id > 0) {
-					$save['site_id'] = $site_id;
-				} else {
-					$_SESSION['sess_error_fields']['site_id'] = 'site_id';
-				}
+			foreach ($resolved['errors'] as $field) {
+				$_SESSION['sess_error_fields'][$field] = $field;
 			}
 		}
 

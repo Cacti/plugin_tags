@@ -121,6 +121,5 @@ it('requires POST and the manage realm for tag changes in tags.php', function ()
 
 	expect($source)->toContain("api_plugin_user_realm_auth('tags_manage.php')")
 		->and($source)->toContain("['save', 'actions'], true) && (\$_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'")
-		->and($source)->toContain('is_device_allowed($host_id)')
-		->and($source)->toContain('is_graph_allowed($graph_id)');
+		->and($source)->toContain("plugin_tags_save_denied(\$resolved['denied'])");
 });

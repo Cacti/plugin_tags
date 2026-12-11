@@ -298,6 +298,19 @@ if (!function_exists('is_realm_allowed')) {
 	}
 }
 
+// Devices and graphs listed in these globals are denied; all others are allowed.
+if (!function_exists('is_device_allowed')) {
+	function is_device_allowed($device_id, $user_id = 0) {
+		return !in_array((int) $device_id, $GLOBALS['__test_denied_devices'] ?? array(), true);
+	}
+}
+
+if (!function_exists('is_graph_allowed')) {
+	function is_graph_allowed($local_graph_id, $user_id = 0) {
+		return !in_array((int) $local_graph_id, $GLOBALS['__test_denied_graphs'] ?? array(), true);
+	}
+}
+
 if (!function_exists('raise_message')) {
 	function raise_message($id, $text = '', $level = 0) {
 	}

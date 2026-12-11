@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti 1.2.32\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 12:52+0200\n"
+"POT-Creation-Date: 2026-12-10 21:02-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Xhosa <developers@cacti.net>\n"
@@ -357,6 +357,12 @@ msgstr "Dala ithegi xa ubume bayo nayiphi na iplagini butshintsha (yenza isebenz
 msgid "Plugin state tag color"
 msgstr "Umbala wethegi wemeko yeplagini"
 
+#: include/database.php
+#, fuzzy
+#| msgid "Plugin Tags - view"
+msgid "Plugin Tags - Manage"
+msgstr "Iplagini Yeethegi - imboniselo"
+
 #: include/functions.php
 #, php-format
 msgid "Device save/changed, id %s"
@@ -417,6 +423,10 @@ msgid "Archive"
 msgstr "Gcina kuvimba"
 
 #: tags.php
+msgid "You are not permitted to manage tags."
+msgstr ""
+
+#: tags.php
 msgid "Click 'Continue' to delete the following item."
 msgid_plural "Click 'Continue' to delete following items."
 msgstr[0] "Cofa u-'Qhubeka' ukucima le nto ilandelayo."
@@ -437,8 +447,11 @@ msgstr[0] "Cima into"
 msgstr[1] "Cima izinto"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to disable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "Cofa u-'Qhubeka' ukukhubaza le nto ilandelayo."
 msgstr[1] "Cofa u-'Qhubeka' ukukhubaza ezi zinto zilandelayo."
 
@@ -449,8 +462,11 @@ msgstr[0] "Khubaza into"
 msgstr[1] "Khubaza izinto"
 
 #: tags.php
+#, fuzzy
+#| msgid "Click 'Continue' to enable the following item."
+#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
-msgid_plural "Click 'Continue' to delete following items."
+msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "Cofa u-'Qhubeka' ukwenza le nto ilandelayo isebenze."
 msgstr[1] "Cofa u-'Qhubeka' ukwenza ezi zinto zilandelayo zisebenze."
 
@@ -471,6 +487,10 @@ msgid "Archive item"
 msgid_plural "Archive items"
 msgstr[0] "Gcina into kuvimba"
 msgstr[1] "Gcina izinto kuvimba"
+
+#: tags.php
+msgid "You are not permitted to tag that device or graph."
+msgstr ""
 
 #: tags.php
 msgid "Not Found"

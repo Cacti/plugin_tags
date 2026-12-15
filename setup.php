@@ -119,12 +119,12 @@ function plugin_tags_remove_data(): bool {
 
 /**
  * Verifies the plugin's configuration is up to date by loading the
- * database helpers and triggering plugin_tags_upgrade(), then ensures the
+ * database helpers and triggering plugin_tags_upgrade(), which ensures the
  * 'run_data_query' hook is registered (added after initial release, so
  * older installs may be missing it). Invoked by Cacti's plugin architecture
  * on relevant page loads, and from plugin_tags_config_arrays().
  *
- * @return bool Always returns true.
+ * @return bool False if the migration needs to be retried.
  *
  * @global array $config Cacti global configuration array; used to load
  *                        this plugin's database.php.
@@ -133,15 +133,8 @@ function plugin_tags_check_config(): bool {
 	global $config;
 
 	include_once($config['base_path'] . '/plugins/tags/include/database.php');
-	plugin_tags_upgrade();
 
-	$hook_exists = db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_hooks WHERE name = ? AND hook = ?', ['tags', 'run_data_query']);
-
-	if (!$hook_exists) {
-		api_plugin_register_hook('tags', 'run_data_query', 'plugin_tags_data_query_reindexed', 'include/functions.php', true);
-	}
-
-	return true;
+	return plugin_tags_upgrade();
 }
 
 /**

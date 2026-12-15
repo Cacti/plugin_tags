@@ -3,18 +3,7 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: Cacti 1.2.32\n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 21:02-0500\n"
-"PO-Revision-Date: 2026-11-28 02:00+0000\n"
-"Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
-"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/core/ka/>\n"
-"Language: ka-GE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+msgstr "Project-Id-Version: Cacti 1.2.32\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-10 21:02-0500\nPO-Revision-Date: 2026-12-15 12:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/tags/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: include/arrays.php
 msgid "Never"
@@ -219,7 +208,7 @@ msgstr "თუ მონიშნულია, პლაგინი გრა�
 
 #: include/arrays.php
 msgid "Data Retention"
-msgstr "მონაცემების შენახვა"
+msgstr "მონაცემების შენარჩუნება"
 
 #: include/arrays.php
 msgid "After this time, tags will be moved to the archive and will no longer be displayed"
@@ -358,10 +347,8 @@ msgid "Plugin state tag color"
 msgstr "პლაგინის მდგომარეობის ტეგის ფერი"
 
 #: include/database.php
-#, fuzzy
-#| msgid "Plugin Tags - view"
 msgid "Plugin Tags - Manage"
-msgstr "ტეგების პლაგინი - ნახვა"
+msgstr "დამატების ჭდეები - მართვა"
 
 #: include/functions.php
 #, php-format
@@ -424,7 +411,7 @@ msgstr "დაარქივება"
 
 #: tags.php
 msgid "You are not permitted to manage tags."
-msgstr ""
+msgstr "ჭდეების მართვის უფლება არ გაქვთ."
 
 #: tags.php
 msgid "Click 'Continue' to delete the following item."
@@ -447,9 +434,6 @@ msgstr[0] "ელემენტის წაშლა"
 msgstr[1] "ელემენტების წაშლა"
 
 #: tags.php
-#, fuzzy
-#| msgid "Click 'Continue' to disable the following item."
-#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
 msgid_plural "Click 'Continue' to disable following items."
 msgstr[0] "დააწკაპუნეთ 'გაგრძელება' შემდეგი ელემენტის გასათიშად."
@@ -462,9 +446,6 @@ msgstr[0] "ელემენტის გათიშვა"
 msgstr[1] "ელემენტების გათიშვა"
 
 #: tags.php
-#, fuzzy
-#| msgid "Click 'Continue' to enable the following item."
-#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
 msgid_plural "Click 'Continue' to enable following items."
 msgstr[0] "დააწკაპუნეთ 'გაგრძელება' შემდეგი ელემენტის ჩასართავად."
@@ -490,7 +471,7 @@ msgstr[1] "ელემენტების დაარქივება"
 
 #: tags.php
 msgid "You are not permitted to tag that device or graph."
-msgstr ""
+msgstr "თქვენ არ გაქვთ იმ მოწყობილობაზე ან გრაფიკზე ჭდის დასმის უფლება."
 
 #: tags.php
 msgid "Not Found"
@@ -527,7 +508,7 @@ msgstr "არა"
 
 #: tags.php
 msgid "Yes"
-msgstr "დიახ"
+msgstr "კი"
 
 #: tags.php
 msgid "Empty"
@@ -555,7 +536,7 @@ msgstr "ნაგულისხმევი"
 
 #: tags.php
 msgid "Go"
-msgstr "გადასვლა"
+msgstr "მიდი"
 
 #: tags.php
 msgid "Set/Refresh Filters"
@@ -571,7 +552,7 @@ msgstr "ფილტრების გასუფთავება"
 
 #: tags.php
 msgid "Presets"
-msgstr "წინასწარ განსაზღვრული"
+msgstr "პრესეტები"
 
 #: tags.php
 msgid "Custom"
@@ -579,16 +560,16 @@ msgstr "მორგებული"
 
 #: tags.php
 msgid "From"
-msgstr "საწყისი"
+msgstr "საიდან"
 
 #: tags.php
 msgid "Start Date Selector"
-msgstr "საწყისი თარიღის ამომრჩევი"
+msgstr "დაწყების თარიღის ამრჩევი"
 
 #: tags.php
 msgid "To"
-msgstr "საბოლოო"
+msgstr "სადამდე"
 
 #: tags.php
 msgid "End Date Selector"
-msgstr "საბოლოო თარიღის ამომრჩევი"
+msgstr "დასრულების თარიღის ამრჩევი"

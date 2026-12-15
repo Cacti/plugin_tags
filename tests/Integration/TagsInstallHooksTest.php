@@ -55,6 +55,12 @@ it('registers every hook tags depends on, its realm, and provisions its tables',
 	expect($GLOBALS['__test_registered_realms'][1]['file'])->toBe('tags_manage.php');
 	expect($GLOBALS['__test_registered_realms'][1]['enabled'])->toBeFalse();
 
+	foreach ($GLOBALS['__test_db_calls'] as $call) {
+		if ($call['fn'] === 'api_plugin_db_table_create' && in_array($call['table'], ['plugin_tags_event', 'plugin_tags_event_archive'], true)) {
+			expect($call['data']['keys'] ?? [])->toContain(['name' => 'tag_time', 'columns' => ['tag_time']]);
+		}
+	}
+
 	$createdTables = array_values(array_unique(array_map(function ($call) {
 		return $call['table'];
 	}, array_filter($GLOBALS['__test_db_calls'], function ($call) {

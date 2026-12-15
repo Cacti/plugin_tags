@@ -29,7 +29,7 @@
  * plugin_tags_check_config()) to bring an existing installation up to
  * date.
  *
- * @return bool Always returns true.
+ * @return bool False if the migration needs to be retried.
  *
  * @global array $config Cacti global configuration array; used to load
  *                        this plugin's functions.php.
@@ -43,12 +43,27 @@ function plugin_tags_upgrade(): bool {
 	$new  = $info['version'];
 	$old  = db_fetch_cell('SELECT version FROM plugin_config WHERE directory="tags"');
 
-	db_execute_prepared('UPDATE plugin_config SET version = ? WHERE directory = ?', [$new, 'tags']);
-
 	plugin_tags_setup_state_table();
 	plugin_tags_setup_manage_realm();
 
+	// Cacti accepts registrations only from install, setup or upgrade functions.
+	$hook_exists = db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_hooks WHERE name = ? AND hook = ?', ['tags', 'run_data_query']);
+
+	if (!$hook_exists) {
+		api_plugin_register_hook('tags', 'run_data_query', 'plugin_tags_data_query_reindexed', 'include/functions.php', api_plugin_is_enabled('tags'));
+	}
+
 	if ($new != $old) {
+		foreach (['plugin_tags_event', 'plugin_tags_event_archive'] as $table) {
+			if (!db_index_exists($table, 'tag_time') && !db_add_index($table, 'INDEX', 'tag_time', ['tag_time'])) {
+				return false;
+			}
+		}
+
+		if (!db_execute_prepared('UPDATE plugin_config SET version = ? WHERE directory = ?', [$new, 'tags'])) {
+			return false;
+		}
+
 		tags_prune_files();
 	}
 
@@ -76,6 +91,7 @@ function plugin_tags_setup_table(): void {
 	$data['columns'][] = ['name' => 'color', 'type' => 'varchar(6)', 'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'enabled', 'type' => 'varchar(2)', 'NULL' => false, 'default' => 'on'];
 	$data['primary']   = 'id';
+	$data['keys'][]    = ['name' => 'tag_time', 'columns' => ['tag_time']];
 	$data['type']      = 'InnoDB';
 	$data['comment']   = 'Holds events';
 	api_plugin_db_table_create('tags', 'plugin_tags_event', $data);
@@ -92,6 +108,7 @@ function plugin_tags_setup_table(): void {
 	$data['columns'][] = ['name' => 'color', 'type' => 'varchar(6)', 'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'enabled', 'type' => 'varchar(2)', 'NULL' => false, 'default' => 'on'];
 	$data['primary']   = 'id';
+	$data['keys'][]    = ['name' => 'tag_time', 'columns' => ['tag_time']];
 	$data['type']      = 'InnoDB';
 	$data['comment']   = 'Events archive';
 	api_plugin_db_table_create('tags', 'plugin_tags_event_archive', $data);

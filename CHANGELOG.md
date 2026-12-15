@@ -1,5 +1,10 @@
 # ChangeLog
 
+--- 1.0.1 ---
+
+* issue: Restore the missing data query hook on older installations so index changes create tags again. Keep the hook inactive while Tags is disabled.
+* performance: Index event time in both lists so fetching recent tags can stop at the page limit. Retry incomplete migrations on the next configuration check.
+
 --- 1.0 ---
 
 * security: Quote tag legend text as one argument for RRDtool's own command parser, which Cacti uses to draw graphs, and remove line breaks from tag descriptions on save. The plugin quotes the text itself because Cacti 1.2.29 and 1.3 quote apostrophes in a form RRDtool does not read. A tag description can no longer add RRDtool graph arguments. On Cacti releases that pass line breaks through to RRDtool, it can no longer run another RRDtool command. A description containing an apostrophe no longer stops graphs from rendering

@@ -103,7 +103,7 @@ if (!function_exists('db_execute')) {
 if (!function_exists('db_execute_prepared')) {
 	function db_execute_prepared($sql, $params = array()) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_execute_prepared', 'sql' => $sql, 'params' => $params);
-		return true;
+		return $GLOBALS['__test_execute_success'] ?? true;
 	}
 }
 
@@ -157,6 +157,12 @@ if (!function_exists('db_fetch_cell_prepared')) {
 	}
 }
 
+if (!function_exists('db_add_index')) {
+	function db_add_index($table, $type, $key, $columns) {
+		return $table !== ($GLOBALS['__test_failed_index'] ?? '');
+	}
+}
+
 if (!function_exists('db_index_exists')) {
 	function db_index_exists($table, $index) {
 		return false;
@@ -185,8 +191,21 @@ if (!function_exists('api_plugin_db_table_create')) {
 $GLOBALS['__test_registered_hooks']  = array();
 $GLOBALS['__test_registered_realms'] = array();
 
+if (!function_exists('api_plugin_is_enabled')) {
+	function api_plugin_is_enabled($plugin) {
+		return $GLOBALS['__test_tags_enabled'] ?? true;
+	}
+}
+
 if (!function_exists('api_plugin_register_hook')) {
-	function api_plugin_register_hook($plugin, $hook, $function, $file, $enabled = 1) {
+	function api_plugin_register_hook($plugin, $hook, $function, $file, $enabled = false) {
+		// Cacti checks the registration caller even when the plugin is already installed.
+		$caller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['function'] ?? '';
+
+		if (!preg_match('/(install|upgrade|setup)/i', $caller)) {
+			return false;
+		}
+
 		$GLOBALS['__test_registered_hooks'][] = array(
 			'plugin'   => $plugin,
 			'hook'     => $hook,

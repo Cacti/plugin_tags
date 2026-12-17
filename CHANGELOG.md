@@ -2,8 +2,8 @@
 
 --- 1.0.1 ---
 
-* issue: Restore the missing data query hook on older installations so index changes create tags again. Keep the hook inactive while Tags is disabled.
-* performance: Index event time in both lists so fetching recent tags can stop at the page limit. Retry incomplete migrations on the next configuration check.
+* issue#53: Restore the missing data query hook on older installations so index changes create tags again, and keep the hook inactive while Tags is disabled
+* issue#53: Index event time in both lists so fetching recent tags can stop at the page limit, and retry incomplete migrations on the next configuration check
 
 --- 1.0 ---
 

@@ -3,18 +3,7 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: Cacti 1.2.32\n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 21:02-0500\n"
-"PO-Revision-Date: 2026-11-28 02:00+0000\n"
-"Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
-"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/core/sv/>\n"
-"Language: sv-SE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+msgstr "Project-Id-Version: Cacti 1.2.32\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-10 21:02-0500\nPO-Revision-Date: 2026-12-26 12:11+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/tags/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: include/arrays.php
 msgid "Never"
@@ -79,7 +68,7 @@ msgstr "Rosa"
 
 #: include/arrays.php tags.php
 msgid "Automatic"
-msgstr "Automatisk"
+msgstr "Automatiskt"
 
 #: include/arrays.php
 msgid "Manual"
@@ -358,10 +347,8 @@ msgid "Plugin state tag color"
 msgstr "Färg på tagg för insticksprogramstillstånd"
 
 #: include/database.php
-#, fuzzy
-#| msgid "Plugin Tags - view"
 msgid "Plugin Tags - Manage"
-msgstr "Insticksprogram Taggar - visa"
+msgstr "Insticksmodultaggar - hantera"
 
 #: include/functions.php
 #, php-format
@@ -424,7 +411,7 @@ msgstr "Arkivera"
 
 #: tags.php
 msgid "You are not permitted to manage tags."
-msgstr ""
+msgstr "Du har inte rätt att hantera taggar."
 
 #: tags.php
 msgid "Click 'Continue' to delete the following item."
@@ -447,13 +434,10 @@ msgstr[0] "Ta bort post"
 msgstr[1] "Ta bort poster"
 
 #: tags.php
-#, fuzzy
-#| msgid "Click 'Continue' to disable the following item."
-#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to disable the following item."
 msgid_plural "Click 'Continue' to disable following items."
-msgstr[0] "Klicka på 'Fortsätt' för att inaktivera följande post."
-msgstr[1] "Klicka på 'Fortsätt' för att inaktivera följande poster."
+msgstr[0] "Klicka på 'Fortsätt' för att inaktivera följande element."
+msgstr[1] "Klicka på 'Fortsätt' för att inaktivera följande element."
 
 #: tags.php
 msgid "Disable item"
@@ -462,13 +446,10 @@ msgstr[0] "Inaktivera post"
 msgstr[1] "Inaktivera poster"
 
 #: tags.php
-#, fuzzy
-#| msgid "Click 'Continue' to enable the following item."
-#| msgid_plural "Click 'Continue' to delete following items."
 msgid "Click 'Continue' to enable the following item."
 msgid_plural "Click 'Continue' to enable following items."
-msgstr[0] "Klicka på 'Fortsätt' för att aktivera följande post."
-msgstr[1] "Klicka på 'Fortsätt' för att aktivera följande poster."
+msgstr[0] "Klicka på 'Fortsätt' för att aktivera följande element."
+msgstr[1] "Klicka på 'Fortsätt' för att aktivera följande element."
 
 #: tags.php
 msgid "Enable item"
@@ -490,7 +471,7 @@ msgstr[1] "Arkivera poster"
 
 #: tags.php
 msgid "You are not permitted to tag that device or graph."
-msgstr ""
+msgstr "Du har inte rätt att tagga den enheten eller grafen."
 
 #: tags.php
 msgid "Not Found"

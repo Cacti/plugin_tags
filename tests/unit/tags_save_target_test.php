@@ -20,6 +20,8 @@ beforeAll(function () {
 
 beforeEach(function () {
 	$GLOBALS['__test_denied_devices']               = array();
+	$GLOBALS['__test_disabled_devices']             = array();
+	$GLOBALS['__test_disabled_graphs']              = array();
 	$GLOBALS['__test_denied_graphs']                = array();
 	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = array();
 });
@@ -66,4 +68,13 @@ it('saves a known site and clears device and graph for all', function () {
 
 	expect(plugin_tags_save_target_fields('site', 0, 0, 3)['fields'])->toBe(array('site_id' => 3));
 	expect(plugin_tags_save_target_fields('all', 5, 9, 0)['fields'])->toBe(array('host_id' => 0, 'graph_id' => 0));
+});
+
+it('saves a disabled device or graph the user may view', function () {
+	$GLOBALS['__test_disabled_devices']             = array(5);
+	$GLOBALS['__test_disabled_graphs']              = array(9);
+	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = array('5');
+
+	expect(plugin_tags_save_target_fields('device', 5, 0, 0)['denied'])->toBe('')
+		->and(plugin_tags_save_target_fields('graph', 0, 9, 0)['denied'])->toBe('');
 });

@@ -319,31 +319,53 @@ if (!function_exists('is_realm_allowed')) {
 
 // Devices and graphs listed in these globals are denied; all others are allowed.
 if (!function_exists('is_device_allowed')) {
-	function is_device_allowed($device_id, $user_id = 0) {
-		return !in_array((int) $device_id, $GLOBALS['__test_denied_devices'] ?? array(), true);
+	function is_device_allowed($device_id, $user_id = 0, $hide_disabled = true) {
+		$denied = $GLOBALS['__test_denied_devices'] ?? array();
+
+		if ($hide_disabled) {
+			$denied = array_merge($denied, $GLOBALS['__test_disabled_devices'] ?? array());
+		}
+
+		return !in_array((int) $device_id, $denied, true);
 	}
 }
 
 if (!function_exists('is_graph_allowed')) {
-	function is_graph_allowed($local_graph_id, $user_id = 0) {
-		return !in_array((int) $local_graph_id, $GLOBALS['__test_denied_graphs'] ?? array(), true);
+	function is_graph_allowed($local_graph_id, $user_id = 0, $hide_disabled = true) {
+		$denied = $GLOBALS['__test_denied_graphs'] ?? array();
+
+		if ($hide_disabled) {
+			$denied = array_merge($denied, $GLOBALS['__test_disabled_graphs'] ?? array());
+		}
+
+		return !in_array((int) $local_graph_id, $denied, true);
 	}
 }
 
 // Like core, these return one row per permitted id named in the filter, and [] for none.
 if (!function_exists('get_allowed_devices')) {
-	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0) {
+	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0, $hide_disabled = true) {
 		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
 		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_devices'] ?? array());
+
+		// a display preference: Cacti drops disabled devices unless told not to
+		if ($hide_disabled) {
+			$ids = array_diff($ids, $GLOBALS['__test_disabled_devices'] ?? array());
+		}
 
 		return array_values(array_map(fn($id) => array('id' => (string) $id), $ids));
 	}
 }
 
 if (!function_exists('get_allowed_graphs')) {
-	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0) {
+	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $graph_id = 0, $hide_disabled = true) {
 		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
 		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_graphs'] ?? array());
+
+		// a display preference: Cacti drops disabled devices unless told not to
+		if ($hide_disabled) {
+			$ids = array_diff($ids, $GLOBALS['__test_disabled_graphs'] ?? array());
+		}
 
 		return array_values(array_map(fn($id) => array('local_graph_id' => (string) $id), $ids));
 	}
@@ -442,6 +464,38 @@ if (!function_exists('plugin_test_read_source')) {
 
 		return $contents;
 	}
+}
+
+/**
+ * Runs one tags.php request through tests/fixtures/tags-page.php and returns
+ * what it sent to the database.
+ *
+ * @param array $case The request and the rows behind it.
+ *
+ * @return array{executed: array, queries: array, saved: array}
+ */
+function tags_test_page(array $case): array {
+	$dir = sys_get_temp_dir() . '/tags_page_' . bin2hex(random_bytes(6));
+
+	$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/fixtures/tags-page.php') .
+		' ' . escapeshellarg($dir) . ' ' . escapeshellarg((string) json_encode($case));
+	$output = (string) shell_exec($command);
+
+	foreach (['include/auth.php', 'lib/timespan_settings.php', 'plugins/tags/include/functions.php', 'plugins/tags/include/arrays.php'] as $file) {
+		@unlink("$dir/$file");
+	}
+
+	foreach (['include', 'lib', 'plugins/tags/include', 'plugins/tags', 'plugins', ''] as $folder) {
+		@rmdir("$dir/$folder");
+	}
+
+	$log = json_decode($output, true);
+
+	if (!is_array($log)) {
+		throw new RuntimeException("tags.php did not finish: $output");
+	}
+
+	return $log;
 }
 
 /**

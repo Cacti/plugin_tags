@@ -1,0 +1,101 @@
+<?php
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+/*
+ * tags.php bulk actions run against the rows they change: tag 1 belongs to
+ * device 102, which the user may not view, in the table the action writes,
+ * and to the permitted device 101 in the other one. Tag 2 is permitted.
+ */
+
+$tag = fn (int $id, int $host_id, string $target = 'device') => array('id' => $id, 'target' => $target, 'host_id' => $host_id, 'graph_id' => 0);
+
+$cases = array();
+
+foreach (array(1 => 'delete', 2 => 'disable', 3 => 'enable', 4 => 'archive') as $action => $name) {
+	foreach (array(0, 1) as $flag) {
+		$cases["$name with is_archive=$flag"] = array($action, $flag);
+	}
+}
+
+it('changes only permitted tags of the table the action writes', function (int $action, int $flag) use ($tag) {
+	// archive always moves live tags
+	$written = $flag && $action != 4 ? 'archive' : 'live';
+	$other   = $written == 'live' ? 'archive' : 'live';
+
+	$log = tags_test_page(array(
+		'request'        => array('action' => 'actions', 'drp_action' => $action, 'is_archive' => $flag, 'selected_items' => serialize(array('1', '2'))),
+		$written         => array($tag(1, 102), $tag(2, 101)),
+		$other           => array($tag(1, 101), $tag(2, 101)),
+		'devices'        => array(101, 102),
+		'denied_devices' => array(102),
+	));
+
+	expect($log['executed'])->not->toBeEmpty();
+
+	foreach ($log['executed'] as [$sql, $params]) {
+		expect($params)->toBe(array(2))
+			->and(str_contains($sql, 'plugin_tags_event_archive'))->toBe($written == 'archive' || $action == 4 && str_starts_with($sql, 'INSERT'));
+	}
+})->with($cases);
+
+it('passes the permission parameters to the list and its row count', function () use ($tag) {
+	$log = tags_test_page(array(
+		'request'        => array('action' => '', 'rows' => 30),
+		'live'           => array($tag(1, 102), $tag(2, 101)),
+		'devices'        => array(101, 102),
+		'denied_devices' => array(102),
+	));
+
+	expect($log['error'])->toBe('');
+
+	$lists = array_values(array_filter($log['queries'], fn ($query) => str_contains($query[0], 'LEFT OUTER JOIN host') || str_contains($query[0], 'COUNT(*)')));
+
+	expect($lists)->toHaveCount(2);
+
+	foreach ($lists as [$sql, $params]) {
+		expect($sql)->toContain('host_id IN (?)')
+			->and($params)->toBe(array(102, 102));
+	}
+});
+
+it('hides a primary tag of a device the user may not view', function () use ($tag) {
+	$log = tags_test_page(array(
+		'request'        => array('action' => 'actions', 'drp_action' => 1, 'selected_items' => serialize(array('1', '2'))),
+		'live'           => array($tag(1, 102, 'primary'), $tag(2, 101)),
+		'devices'        => array(101, 102),
+		'denied_devices' => array(102),
+	));
+
+	expect(array_column($log['executed'], 1))->toBe(array(array(2)));
+});
+
+it('decides a tag of a removed graph by its device', function () use ($tag) {
+	$orphan = array('graph_id' => 999) + $tag(1, 102, 'graph');
+
+	$log = tags_test_page(array(
+		'request'        => array('action' => 'actions', 'drp_action' => 1, 'selected_items' => serialize(array('1', '2'))),
+		'live'           => array($orphan, $tag(2, 101)),
+		'devices'        => array(101, 102),
+		'graphs'         => array(),
+		'denied_devices' => array(102),
+	));
+
+	expect(array_column($log['executed'], 1))->toBe(array(array(2)));
+});
+
+it('lets the user act on a tag of a disabled device they may view', function () use ($tag) {
+	$log = tags_test_page(array(
+		'request'          => array('action' => 'actions', 'drp_action' => 2, 'selected_items' => serialize(array('1'))),
+		'live'             => array($tag(1, 101)),
+		'devices'          => array(101),
+		'disabled_devices' => array(101),
+	));
+
+	expect(array_column($log['executed'], 1))->toBe(array(array(1)));
+});

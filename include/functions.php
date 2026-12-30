@@ -166,7 +166,9 @@ function plugin_tags_denied_ids(array $ids, string $table, string $lookup, strin
 
 	// -1 asks Cacti not to count the rows as well
 	$total_rows = -1;
-	$allowed    = $lookup("$alias IN (" . implode(', ', $existing) . ')', '', '', $total_rows);
+	// The last argument is Cacti's hide_disabled preference. It only shortens
+	// lists, so it must not decide what a user may see here.
+	$allowed    = $lookup("$alias IN (" . implode(', ', $existing) . ')', '', '', $total_rows, 0, 0, false);
 	$allowed    = array_map(intval(...), array_column($allowed, $id_key));
 
 	return [$existing, array_values(array_diff($existing, $allowed))];
@@ -274,7 +276,7 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 	if ($target == 'all') {
 		$result['fields'] = ['host_id' => 0, 'graph_id' => 0];
 	} elseif ($target == 'device') {
-		if ($host_id > 0 && is_device_allowed($host_id)) {
+		if ($host_id > 0 && is_device_allowed($host_id, 0, false)) {
 			$result['fields']['host_id'] = $host_id;
 		} elseif ($host_id > 0) {
 			$result['denied'] = 'host_id';
@@ -284,7 +286,7 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 	} elseif ($target == 'graph') {
 		$graph_host_id = (int) db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
 
-		if ($graph_host_id > 0 && is_graph_allowed($graph_id)) {
+		if ($graph_host_id > 0 && is_graph_allowed($graph_id, 0, false)) {
 			$result['fields'] = ['host_id' => $graph_host_id, 'graph_id' => $graph_id];
 		} elseif ($graph_host_id > 0) {
 			$result['denied'] = 'graph_id';

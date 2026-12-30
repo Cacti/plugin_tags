@@ -21,6 +21,8 @@ beforeAll(function () {
 beforeEach(function () {
 	$GLOBALS['__test_request']                       = array();
 	$GLOBALS['__test_denied_devices']                = array();
+	$GLOBALS['__test_disabled_devices']             = array();
+	$GLOBALS['__test_disabled_graphs']              = array();
 	$GLOBALS['__test_denied_graphs']                 = array();
 	$GLOBALS['__test_db_fetch_assoc_prepared_queue'] = array();
 });

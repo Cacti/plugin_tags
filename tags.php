@@ -130,7 +130,9 @@ function form_actions(): void {
 
 	$sql_table = 'plugin_tags_event';
 
-	if (get_filter_request_var('is_archive')) {
+	// Archive moves active tags whichever list the request names, so the
+	// permission check must read the table the action changes.
+	if (get_filter_request_var('is_archive') && get_filter_request_var('drp_action') != 4) {
 		$sql_table = 'plugin_tags_event_archive';
 	}
 

@@ -53,7 +53,7 @@ function db_fetch_assoc_prepared($sql, $params = []) {
 		$rows  = array_filter(tags_page_rows($sql), fn ($row) => in_array($row['id'], $ids, true));
 
 		if (str_contains($sql, 'NOT (')) {
-			$rows = array_filter($rows, fn ($row) => !in_array($row['host_id'], $denied, true));
+			$rows = array_filter($rows, fn ($row) => $row['target'] == 'site' || !in_array($row['host_id'], $denied, true));
 		}
 
 		return array_values($rows);
@@ -72,7 +72,26 @@ function db_execute_prepared($sql, $params = []) {
 function db_fetch_cell_prepared($sql, $params = []) {
 	$GLOBALS['log']['queries'][] = [$sql, $params];
 
+	// a name lookup answers with the id in it, so a test can tell whose name was read
+	if (preg_match('/SELECT (description|title_cache|name|id)\s+FROM (host|graph_templates_graph|sites)/', $sql, $match)) {
+		return $match[1] == 'id' ? $params[0] : "name of {$match[2]} {$params[0]}";
+	}
+
 	return str_contains($sql, 'COUNT(*)') ? 1 : '';
+}
+
+function db_fetch_row_prepared($sql, $params = []) {
+	foreach (tags_page_rows($sql) as $row) {
+		if ($row['id'] === (int) $params[0]) {
+			return $row + ['description' => 'a tag'];
+		}
+	}
+
+	return [];
+}
+
+function set_request_var($name, $value) {
+	$GLOBALS['__test_request'][$name] = $value;
 }
 
 function sql_save($array, $table, $key = 'id') {
@@ -106,7 +125,9 @@ if (empty($GLOBALS['case']['old_core'])) {
 	}
 }
 
-function html_host_filter() {
+function html_host_filter($host_id = '-1') {
+	// what core's filter would use: its argument, and for -1 the request variable
+	$GLOBALS['log']['host_filter'] = [(int) $host_id, (int) (get_request_var('host_id') ?: -1)];
 }
 
 function html_escape_request_var() {
@@ -207,7 +228,8 @@ if (!empty($GLOBALS['case']['old_core'])) {
 
 require dirname(__DIR__) . '/bootstrap-unit.php';
 
-$_POST = $GLOBALS['case']['post'] ?? [];
+$_POST    = $GLOBALS['case']['post'] ?? [];
+$_SESSION = ($_SESSION ?? []) + ($GLOBALS['case']['session'] ?? []);
 
 $GLOBALS['config']['base_path'] = TAGS_PAGE_DIR;
 

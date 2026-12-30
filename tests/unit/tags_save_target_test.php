@@ -28,7 +28,7 @@ beforeEach(function () {
 
 it('saves a permitted device', function () {
 	expect(plugin_tags_save_target_fields('device', 5, 0, 0))
-		->toBe(array('fields' => array('host_id' => 5), 'errors' => array(), 'denied' => ''));
+		->toBe(array('fields' => array('host_id' => 5, 'graph_id' => 0, 'site_id' => 0), 'errors' => array(), 'denied' => ''));
 });
 
 it('denies a device the user may not view, with nothing to save', function () {
@@ -47,7 +47,7 @@ it('saves a permitted graph with its device', function () {
 	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = array('4');
 
 	expect(plugin_tags_save_target_fields('graph', 0, 9, 0))
-		->toBe(array('fields' => array('host_id' => 4, 'graph_id' => 9), 'errors' => array(), 'denied' => ''));
+		->toBe(array('fields' => array('host_id' => 4, 'graph_id' => 9, 'site_id' => 0), 'errors' => array(), 'denied' => ''));
 });
 
 it('denies a graph the user may not view, with nothing to save', function () {
@@ -66,8 +66,10 @@ it('treats an unknown graph or site as an ordinary field error', function () {
 it('saves a known site and clears device and graph for all', function () {
 	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = array('3');
 
-	expect(plugin_tags_save_target_fields('site', 0, 0, 3)['fields'])->toBe(array('site_id' => 3));
-	expect(plugin_tags_save_target_fields('all', 5, 9, 0)['fields'])->toBe(array('host_id' => 0, 'graph_id' => 0));
+	expect(plugin_tags_save_target_fields('site', 5, 9, 3)['fields'])->toBe(array('site_id' => 3, 'host_id' => 0, 'graph_id' => 0));
+	expect(plugin_tags_save_target_fields('all', 5, 9, 3)['fields'])->toBe(array('host_id' => 0, 'graph_id' => 0, 'site_id' => 0));
+	// the primary target keeps the device id it has
+	expect(plugin_tags_save_target_fields('primary', 5, 9, 3)['fields'])->toBe(array('graph_id' => 0, 'site_id' => 0));
 });
 
 it('saves a disabled device or graph the user may view', function () {
@@ -158,4 +160,27 @@ it('looks nothing up when disabled devices are listed anyway or there is no user
 	'preference off' => array('', 7, true),
 	'no user'        => array('on', 0, true),
 	'unknown user'   => array('on', 7, false),
+));
+
+it('gives an id back only when the user may view that device, graph or site', function (string $kind) {
+	$GLOBALS['__test_denied_devices']               = array(5);
+	$GLOBALS['__test_denied_graphs']                = array(5);
+	// the site lookup: found, then not found
+	$GLOBALS['__test_db_fetch_cell_prepared_queue'] = $kind === 'site' ? array('4', '') : array();
+
+	expect(plugin_tags_viewable_id($kind, 4))->toBe(4)
+		->and(plugin_tags_viewable_id($kind, 5))->toBe(-1)
+		->and(plugin_tags_viewable_id($kind, 0))->toBe(0)
+		->and(plugin_tags_viewable_id($kind, -1))->toBe(-1);
+})->with(array('device', 'graph', 'site'));
+
+it('blanks the ids a target does not use', function (string $target, array $left) {
+	expect(plugin_tags_used_ids(array('target' => $target, 'host_id' => 1, 'graph_id' => 2, 'site_id' => 3)))
+		->toBe(array('target' => $target, 'host_id' => $left[0], 'graph_id' => $left[1], 'site_id' => $left[2]));
+})->with(array(
+	'device'  => array('device', array(1, 0, 0)),
+	'primary' => array('primary', array(1, 0, 0)),
+	'graph'   => array('graph', array(1, 2, 0)),
+	'site'    => array('site', array(0, 0, 3)),
+	'all'     => array('all', array(0, 0, 0)),
 ));

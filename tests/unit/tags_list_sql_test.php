@@ -108,15 +108,15 @@ it('excludes tags of devices and graphs the user may not view', function () use 
 	expect($params)->toBe(array(9, 5, 5));
 });
 
-it('reports the existing ids the user may not view', function () use ($references) {
+it('reports the ids the user may not view and those that do not exist', function () use ($references) {
 	$GLOBALS['__test_db_fetch_assoc_prepared_queue'] = array_merge(
 		$references(),
-		// ids 1 and 2 exist, and only id 2 is visible; id 3 does not exist
-		array(array(array('id' => '1'), array('id' => '2')), array(array('id' => '2')))
+		// only id 2 is visible: id 1 is not permitted and id 3 does not exist
+		array(array(array('id' => '2')))
 	);
 	$GLOBALS['__test_denied_devices'] = array(5);
 
-	expect(plugin_tags_hidden_ids('plugin_tags_event', array('1', '2', '3')))->toBe(array(1));
+	expect(plugin_tags_hidden_ids('plugin_tags_event', array('1', '2', '3')))->toBe(array(1, 3));
 });
 
 it('reports no hidden id for an empty selection', function () {

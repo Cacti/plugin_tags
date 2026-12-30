@@ -58,7 +58,7 @@ if (in_array(get_request_var('action'), ['save', 'actions'], true) && ($_SERVER[
 }
 
 // An existing tag may only be opened or saved by a user who may view what it is attached to.
-if (in_array(get_request_var('action'), ['edit', 'save'], true) &&
+if (in_array(get_request_var('action'), ['edit', 'save'], true) && (int) get_filter_request_var('id') > 0 &&
 	cacti_sizeof(plugin_tags_hidden_ids('plugin_tags_event', [(int) get_filter_request_var('id')]))) {
 	plugin_tags_raise_denied();
 	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false');
@@ -395,7 +395,13 @@ function tags_edit(): void {
 			FROM plugin_tags_event
 			WHERE id = ?',
 			[get_filter_request_var('id')]);
-		$data = is_array($data) ? $data : [];
+		$data = is_array($data) ? plugin_tags_used_ids($data) : [];
+
+		foreach (['host_id' => 'device', 'graph_id' => 'graph', 'site_id' => 'site'] as $column => $kind) {
+			if (isset($data[$column]) && plugin_tags_viewable_id($kind, (int) $data[$column]) <= 0) {
+				$data[$column] = '';
+			}
+		}
 
 		$header_label = __('Tag [edit: %s]', html_escape($data['description'] ?? __('Not Found', 'tags')), 'tags');
 
@@ -716,9 +722,10 @@ function tags_list() {
 				$color = '999999';
 			}
 
-			$row['host_id']  = $row['host_id'] > 0 ? $row['host_id'] : '-';
 			// an id left over from an earlier target is not part of this tag
-			$row['graph_id'] = $row['target'] == 'graph' && $row['graph_id'] > 0 ? $row['graph_id'] : '-';
+			$row             = plugin_tags_used_ids($row);
+			$row['host_id']  = $row['host_id'] > 0 ? $row['host_id'] : '-';
+			$row['graph_id'] = $row['graph_id'] > 0 ? $row['graph_id'] : '-';
 			$row['site_id']  = $row['site_id'] > 0 ? $row['site_id'] : '-';
 
 			$row['type']  = tags_is_automatic_type($row['type']) ? __('Yes', 'tags') : __('No', 'tags');
@@ -794,6 +801,14 @@ function tags_filter(): void {
 		$host_id = $_SESSION['plugin_uptime_host_id'];
 	} else {
 		$host_id = -1;
+	}
+
+	// the filter prints the name of the device it is given, and reads the
+	// request variable itself when that is -1
+	$host_id = plugin_tags_viewable_id('device', (int) $host_id);
+
+	if ($host_id == -1) {
+		set_request_var('host_id', '-1');
 	}
 
 	html_start_box(__('Tags Management', 'tags') , '100%', false, 3, 'center', $tags_can_manage ? htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?action=edit' : '');

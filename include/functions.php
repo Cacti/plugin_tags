@@ -221,6 +221,59 @@ function plugin_tags_allowed_ids(?array $ids, string $lookup, string $alias, str
 }
 
 /**
+ * The object id columns a kind of target uses.
+ *
+ * @return array<int, string>
+ */
+function plugin_tags_target_columns(string $target): array {
+	return match ($target) {
+		'device', 'primary' => ['host_id'],
+		'graph'             => ['host_id', 'graph_id'],
+		'site'              => ['site_id'],
+		default             => [],
+	};
+}
+
+/**
+ * Blanks the ids of a tag row that its target does not use: a row can keep the
+ * device or graph of an earlier target, which must not be shown.
+ *
+ * @param array<string, mixed> $tag A row of either tag table.
+ *
+ * @return array<string, mixed>
+ */
+function plugin_tags_used_ids(array $tag): array {
+	foreach (array_diff(['host_id', 'graph_id', 'site_id'], plugin_tags_target_columns((string) ($tag['target'] ?? ''))) as $column) {
+		$tag[$column] = 0;
+	}
+
+	return $tag;
+}
+
+/**
+ * Decides which object id a page may show. Returns $id when the current user
+ * may view that device, graph or site, and -1 for one they may not view or
+ * that does not exist, so the two cannot be told apart. 0 and -1 (none and
+ * any) pass. Cacti has no permission on sites: its site lists show them all.
+ *
+ * @param string $kind 'device', 'graph' or 'site'.
+ */
+function plugin_tags_viewable_id(string $kind, int $id): int {
+	if ($id <= 0) {
+		return $id;
+	}
+
+	$found = match ($kind) {
+		'device' => plugin_tags_allowed_ids([$id], 'get_allowed_devices', 'h.id', 'id'),
+		'graph'  => plugin_tags_allowed_ids([$id], 'get_allowed_graphs', 'gl.id', 'local_graph_id'),
+		// 'site'
+		default  => [(int) db_fetch_cell_prepared('SELECT id FROM sites WHERE id = ?', [$id])],
+	};
+
+	return in_array($id, $found, true) ? $id : -1;
+}
+
+/**
  * Returns which of the given devices or graphs exist but are not permitted
  * for the current user, asking once for the whole set. A device marked
  * deleted is permitted to nobody, as in every Cacti list, so its tags stay
@@ -305,9 +358,9 @@ function plugin_tags_visible_sql(string $sql_table): array {
 }
 
 /**
- * Returns which of the given tag ids exist in the table but are not visible
- * to the current user. Called from tags.php before a tag is edited, saved or
- * changed by a bulk action.
+ * Returns which of the given tag ids the current user may not act on: the
+ * ones they may not view and the ones that do not exist, alike. Called from
+ * tags.php before a tag is edited, saved or changed by a bulk action.
  *
  * @param string $sql_table 'plugin_tags_event' or 'plugin_tags_event_archive'.
  * @param array  $ids       The tag ids to check.
@@ -323,12 +376,11 @@ function plugin_tags_hidden_ids(string $sql_table, array $ids): array {
 
 	[$sql_where, $sql_params] = plugin_tags_visible_sql($sql_table);
 
-	$sql_id   = 'id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')';
-	$existing = db_fetch_assoc_prepared("SELECT id FROM $sql_table WHERE $sql_id", $ids);
-	$visible  = db_fetch_assoc_prepared("SELECT id FROM $sql_table WHERE " . implode(' AND ', array_merge([$sql_id], $sql_where)),
+	$sql_id  = 'id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')';
+	$visible = db_fetch_assoc_prepared("SELECT id FROM $sql_table WHERE " . implode(' AND ', array_merge([$sql_id], $sql_where)),
 		array_merge($ids, $sql_params));
 
-	return array_values(array_map(intval(...), array_diff(array_column($existing, 'id'), array_column($visible, 'id'))));
+	return array_values(array_diff($ids, array_map(intval(...), array_column($visible, 'id'))));
 }
 
 /**
@@ -351,7 +403,7 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 	$result = ['fields' => [], 'errors' => [], 'denied' => ''];
 
 	if ($target == 'all') {
-		$result['fields'] = ['host_id' => 0, 'graph_id' => 0];
+		// every id is blanked below
 	} elseif ($target == 'device') {
 		if ($host_id > 0 && in_array($host_id, plugin_tags_allowed_ids([$host_id], 'get_allowed_devices', 'h.id', 'id'), true)) {
 			$result['fields']['host_id'] = $host_id;
@@ -378,6 +430,11 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 		} else {
 			$result['errors'][] = 'site_id';
 		}
+	}
+
+	// ids the target does not use are not stored
+	if ($result['errors'] === [] && $result['denied'] === '') {
+		$result['fields'] += array_fill_keys(array_diff(['host_id', 'graph_id', 'site_id'], plugin_tags_target_columns($target)), 0);
 	}
 
 	return $result;

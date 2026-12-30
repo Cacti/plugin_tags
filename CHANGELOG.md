@@ -2,7 +2,7 @@
 
 --- develop ---
 
-* issue#59: The tag list, its row count, the edit form and the bulk actions now follow the user's device and graph permissions. Tags for all devices or a site stay visible
+* issue#59: The tag list, its row count, the edit form and the bulk actions now follow the user's device and graph permissions. Tags for all devices or a site stay visible. The device filter and the edit form name only what the user may view and what the tag's target uses, and only those ids are saved
 
 --- 1.0.1 ---
 

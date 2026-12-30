@@ -162,3 +162,68 @@ it('names only permitted tags on the confirmation page', function () use ($tag) 
 
 	expect(array_column($named, 1))->toBe(array(array(2)));
 });
+
+it('passes the device filter only a device the user may view', function (int $requested, int $uptime, array $denied, int $expected) {
+	$log = tags_test_page(array(
+		'request'        => array('action' => '') + ($requested ? array('host_id' => $requested) : array()),
+		'session'        => $uptime ? array('plugin_uptime_host_id' => $uptime) : array(),
+		'devices'        => array(101, 102),
+		'denied_devices' => $denied,
+	));
+
+	expect($log['host_filter'])->toBe(array($expected, $expected));
+})->with(array(
+	// 999 does not exist, so Cacti's function does not return it either
+	'not permitted'              => array(102, 0, array(102, 999), -1),
+	'unknown'                    => array(999, 0, array(102, 999), -1),
+	'permitted'                  => array(101, 0, array(102), 101),
+	'every device permitted'     => array(102, 0, array(), 102),
+	'remembered by the session'  => array(0, 102, array(102), -1),
+));
+
+it('names on the edit form only what the target of the tag uses', function (string $target, array $names) {
+	$log = tags_test_page(array(
+		'request' => array('action' => 'edit', 'id' => 1),
+		'live'    => array(array('id' => 1, 'target' => $target, 'host_id' => 102, 'graph_id' => 9, 'site_id' => 7)),
+		'devices' => array(102),
+		'graphs'  => array(9),
+	));
+
+	expect($log['error'])->toBe('');
+
+	$shown = array();
+
+	foreach (array('host_id', 'graph_id', 'site_id') as $field) {
+		$shown[$field] = $log['form'][$field]['value'] ?? '';
+	}
+
+	expect(array_values(array_filter($shown)))->toBe($names);
+})->with(array(
+	'device' => array('device', array('name of host 102')),
+	'site'   => array('site', array('name of sites 7')),
+	'all'    => array('all', array()),
+	'graph'  => array('graph', array('name of host 102', 'name of graph_templates_graph 9')),
+));
+
+it('does not name a device the user may not view on the form of a graph they may', function () {
+	$log = tags_test_page(array(
+		'request'        => array('action' => 'edit', 'id' => 1),
+		'live'           => array(array('id' => 1, 'target' => 'graph', 'host_id' => 102, 'graph_id' => 9, 'site_id' => 0)),
+		'devices'        => array(102),
+		'graphs'         => array(9),
+		'denied_devices' => array(102),
+	));
+
+	expect($log['form']['host_id']['value'] ?? '')->toBe('')
+		->and($log['form']['host_id']['id'] ?? null)->toBe('');
+});
+
+it('answers for a tag that does not exist as for one the user may not view', function (string $action) {
+	$log = tags_test_page(array(
+		'request' => array('action' => $action, 'id' => 999, 'save_component' => 1, 'description' => 'new', 'target' => 'all', 'tag_time' => '2026-01-01 00:00:00'),
+		'live'    => array(),
+	));
+
+	expect($log['saved'])->toBe(array())
+		->and($log['messages'])->toBe(array('tags_target_denied'));
+})->with(array('edit', 'save'));

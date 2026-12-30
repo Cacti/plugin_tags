@@ -109,6 +109,8 @@ if (!function_exists('db_execute_prepared')) {
 
 if (!function_exists('db_fetch_assoc')) {
 	function db_fetch_assoc($sql) {
+		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_fetch_assoc', 'sql' => $sql, 'params' => array());
+
 		return array();
 	}
 }
@@ -318,60 +320,31 @@ if (!function_exists('is_realm_allowed')) {
 }
 
 // Devices and graphs listed in these globals are denied; all others are allowed.
-if (!function_exists('is_device_allowed')) {
-	function is_device_allowed($device_id, $user_id = 0, $hide_disabled = true) {
-		$denied = $GLOBALS['__test_denied_devices'] ?? array();
+// Like core, one row per permitted id named in the filter (all of them with no
+// filter), and disabled ones are left out unless the caller says otherwise.
+if (!function_exists('test_allowed_rows')) {
+	function test_allowed_rows($type, $key, $sql_where, $hide_disabled) {
+		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
+		$ids = $sql_where === '' ? ($GLOBALS['__test_all_' . $type] ?? array()) : $ids[0];
+		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_' . $type] ?? array());
 
 		if ($hide_disabled) {
-			$denied = array_merge($denied, $GLOBALS['__test_disabled_devices'] ?? array());
+			$ids = array_diff($ids, $GLOBALS['__test_disabled_' . $type] ?? array());
 		}
 
-		return !in_array((int) $device_id, $denied, true);
+		return array_values(array_map(fn($id) => array($key => (string) $id), $ids));
 	}
 }
 
-if (!function_exists('is_graph_allowed')) {
-	function is_graph_allowed($local_graph_id, $user_id = 0, $hide_disabled = true) {
-		$denied = $GLOBALS['__test_denied_graphs'] ?? array();
-
-		if ($hide_disabled) {
-			$denied = array_merge($denied, $GLOBALS['__test_disabled_graphs'] ?? array());
-		}
-
-		return !in_array((int) $local_graph_id, $denied, true);
-	}
-}
-
-// Like core, these return one row per permitted id named in the filter, and [] for none.
 if (!function_exists('get_allowed_devices')) {
 	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0, $hide_disabled = true) {
-		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
-		// with no filter Cacti lists everything the user may view
-		$ids = $sql_where === '' ? ($GLOBALS['__test_all_devices'] ?? array()) : $ids[0];
-		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_devices'] ?? array());
-
-		// a display preference: Cacti drops disabled devices unless told not to
-		if ($hide_disabled) {
-			$ids = array_diff($ids, $GLOBALS['__test_disabled_devices'] ?? array());
-		}
-
-		return array_values(array_map(fn($id) => array('id' => (string) $id), $ids));
+		return test_allowed_rows('devices', 'id', $sql_where, $hide_disabled);
 	}
 }
 
 if (!function_exists('get_allowed_graphs')) {
 	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $graph_id = 0, $hide_disabled = true) {
-		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
-		// with no filter Cacti lists everything the user may view
-		$ids = $sql_where === '' ? ($GLOBALS['__test_all_graphs'] ?? array()) : $ids[0];
-		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_graphs'] ?? array());
-
-		// a display preference: Cacti drops disabled devices unless told not to
-		if ($hide_disabled) {
-			$ids = array_diff($ids, $GLOBALS['__test_disabled_graphs'] ?? array());
-		}
-
-		return array_values(array_map(fn($id) => array('local_graph_id' => (string) $id), $ids));
+		return test_allowed_rows('graphs', 'local_graph_id', $sql_where, $hide_disabled);
 	}
 }
 

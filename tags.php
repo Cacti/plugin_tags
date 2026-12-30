@@ -1141,20 +1141,16 @@ function tags_get_ajax_sites(): ?array {
 function plugin_tags_limit_edit_lists(): void {
 	global $tags_fields;
 
-	$total_rows = 0;
-	// Cacti's hide_disabled preference is left off (the last argument): without
-	// the tag's own device in the list, saving would move the tag to another.
-	$devices    = get_allowed_devices('', 'description', '', $total_rows, 0, 0, false);
-	$device_ids = array_map('intval', array_column($devices, 'id'));
+	// disabled ones included: without the tag's own device in the list, saving
+	// would move the tag to another
+	$device_ids = plugin_tags_allowed_ids(null, 'get_allowed_devices', 'h.id', 'id');
 
 	$tags_fields['host_id']['sql'] = 'SELECT id, description AS name
 		FROM host
 		WHERE id IN (' . (cacti_sizeof($device_ids) ? implode(',', $device_ids) : '0') . ')
 		ORDER BY description';
 
-	$total_rows = 0;
-	$graphs     = get_allowed_graphs('', 'gtg.title_cache', '', $total_rows, 0, 0, false);
-	$graph_ids  = array_map('intval', array_column($graphs, 'local_graph_id'));
+	$graph_ids = plugin_tags_allowed_ids(null, 'get_allowed_graphs', 'gl.id', 'local_graph_id');
 
 	$tags_fields['graph_id']['sql'] = 'SELECT local_graph_id AS id, title_cache AS name
 		FROM graph_templates_graph

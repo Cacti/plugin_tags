@@ -112,3 +112,53 @@ it('offers a disabled device on the edit form, so that saving does not move the 
 	expect($log['error'])->toBe('')
 		->and($log['form']['host_id']['sql'] ?? '')->toContain('WHERE id IN (101)');
 });
+
+it('lists every device the user may view on a release without the list argument', function () {
+	$log = tags_test_page(array(
+		'request'          => array('action' => 'edit', 'id' => 0),
+		'options'          => array('autocomplete' => 1, 'auth_method' => 1),
+		'old_core'         => true,
+		'devices'          => array(101, 103),
+		'disabled_devices' => array(103),
+	));
+
+	expect($log['error'])->toBe('')
+		->and($log['form']['host_id']['sql'] ?? '')->toContain('WHERE id IN (101,103)');
+});
+
+it('neither opens nor saves a tag of a device the user may not view', function (string $action) use ($tag) {
+	$log = tags_test_page(array(
+		'request'        => array('action' => $action, 'id' => 1, 'save_component' => 1, 'description' => 'new', 'target' => 'all', 'tag_time' => '2026-01-01 00:00:00'),
+		'live'           => array($tag(1, 102)),
+		'devices'        => array(101, 102),
+		'denied_devices' => array(102),
+	));
+
+	expect($log['saved'])->toBe(array())
+		->and($log['form'] ?? null)->toBeNull()
+		->and($log['messages'])->toBe(array('tags_target_denied'));
+})->with(array('edit', 'save'));
+
+it('saves a tag of a device the user may view', function () use ($tag) {
+	$log = tags_test_page(array(
+		'request' => array('action' => 'save', 'id' => 1, 'save_component' => 1, 'description' => 'new', 'target' => 'all', 'tag_time' => '2026-01-01 00:00:00'),
+		'live'    => array($tag(1, 101)),
+		'devices' => array(101),
+	));
+
+	expect($log['saved'])->toHaveCount(1);
+});
+
+it('names only permitted tags on the confirmation page', function () use ($tag) {
+	$log = tags_test_page(array(
+		'request'        => array('action' => 'actions', 'drp_action' => 1),
+		'post'           => array('chk_1' => 'on', 'chk_2' => 'on'),
+		'live'           => array($tag(1, 102), $tag(2, 101)),
+		'devices'        => array(101, 102),
+		'denied_devices' => array(102),
+	));
+
+	$named = array_values(array_filter($log['queries'], fn ($query) => str_starts_with($query[0], 'SELECT description')));
+
+	expect(array_column($named, 1))->toBe(array(array(2)));
+});

@@ -14,7 +14,7 @@
  */
 
 $GLOBALS['case'] = json_decode(TAGS_PAGE_CASE, true);
-$GLOBALS['log']  = ['executed' => [], 'queries' => [], 'saved' => []];
+$GLOBALS['log']  = ['executed' => [], 'queries' => [], 'saved' => [], 'messages' => []];
 
 ob_start();
 
@@ -100,8 +100,10 @@ function get_current_graph_start() {
 function validate_store_request_vars($filters, $session = '') {
 }
 
-function read_user_setting($name, $default = false, $force = false, $user = 0) {
-	return $default;
+if (empty($GLOBALS['case']['old_core'])) {
+	function read_user_setting($name, $default = false, $force = false, $user = 0) {
+		return $default;
+	}
 }
 
 function html_host_filter() {
@@ -162,7 +164,50 @@ function __esc_n($single, $plural, $count) {
 	return $count == 1 ? $single : $plural;
 }
 
+function raise_message($id, $text = '', $level = 0) {
+	$GLOBALS['log']['messages'][] = $id;
+}
+
+function input_validate_input_number($value) {
+}
+
+// a release before 1.2.32: its list functions have no hide_disabled argument
+// and always leave disabled devices out for this user
+if (!empty($GLOBALS['case']['old_core'])) {
+	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0) {
+		return test_allowed_rows('devices', 'id', $sql_where, true);
+	}
+
+	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $graph_id = 0) {
+		return test_allowed_rows('graphs', 'local_graph_id', $sql_where, true);
+	}
+
+	function auth_valid_user($user) {
+		return true;
+	}
+
+	function get_simple_device_perms($user) {
+		return true;
+	}
+
+	function get_simple_graph_perms($user) {
+		return true;
+	}
+
+	function db_fetch_assoc($sql) {
+		return array_map(fn ($id) => ['id' => $id], str_contains($sql, 'DISTINCT h.id') ? $GLOBALS['case']['disabled_devices'] ?? [] : []);
+	}
+
+	function read_user_setting($name, $default = false, $force = false, $user = 0) {
+		return $name == 'hide_disabled' ? 'on' : $default;
+	}
+
+	$_SESSION['sess_user_id'] = 3;
+}
+
 require dirname(__DIR__) . '/bootstrap-unit.php';
+
+$_POST = $GLOBALS['case']['post'] ?? [];
 
 $GLOBALS['config']['base_path'] = TAGS_PAGE_DIR;
 

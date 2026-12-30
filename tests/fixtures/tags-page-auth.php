@@ -116,6 +116,23 @@ function plugin_tags_csp_nonce() {
 function get_current_graph_end() {
 }
 
+function draw_edit_form($form) {
+	$GLOBALS['log']['form'] = $form['fields'];
+}
+
+function get_selected_theme() {
+}
+
+function inject_form_variables($fields) {
+	return $fields;
+}
+
+function form_hidden_box() {
+}
+
+function form_save_button() {
+}
+
 function top_header() {
 }
 
@@ -154,6 +171,7 @@ $GLOBALS['__test_denied_devices'] = $GLOBALS['case']['denied_devices'] ?? [];
 
 // the user has Cacti's hide_disabled setting on and these are disabled
 $GLOBALS['__test_disabled_devices'] = $GLOBALS['case']['disabled_devices'] ?? [];
+$GLOBALS['__test_all_devices']      = $GLOBALS['case']['devices'] ?? [];
 
 foreach ($GLOBALS['case']['options'] ?? [] as $name => $value) {
 	test_set_config_option($name, $value);

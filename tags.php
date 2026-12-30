@@ -1142,7 +1142,9 @@ function plugin_tags_limit_edit_lists(): void {
 	global $tags_fields;
 
 	$total_rows = 0;
-	$devices    = get_allowed_devices('', 'description', '', $total_rows);
+	// Cacti's hide_disabled preference is left off (the last argument): without
+	// the tag's own device in the list, saving would move the tag to another.
+	$devices    = get_allowed_devices('', 'description', '', $total_rows, 0, 0, false);
 	$device_ids = array_map('intval', array_column($devices, 'id'));
 
 	$tags_fields['host_id']['sql'] = 'SELECT id, description AS name
@@ -1151,7 +1153,7 @@ function plugin_tags_limit_edit_lists(): void {
 		ORDER BY description';
 
 	$total_rows = 0;
-	$graphs     = get_allowed_graphs('', 'gtg.title_cache', '', $total_rows);
+	$graphs     = get_allowed_graphs('', 'gtg.title_cache', '', $total_rows, 0, 0, false);
 	$graph_ids  = array_map('intval', array_column($graphs, 'local_graph_id'));
 
 	$tags_fields['graph_id']['sql'] = 'SELECT local_graph_id AS id, title_cache AS name

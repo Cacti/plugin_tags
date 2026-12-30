@@ -346,7 +346,9 @@ if (!function_exists('is_graph_allowed')) {
 if (!function_exists('get_allowed_devices')) {
 	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0, $hide_disabled = true) {
 		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
-		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_devices'] ?? array());
+		// with no filter Cacti lists everything the user may view
+		$ids = $sql_where === '' ? ($GLOBALS['__test_all_devices'] ?? array()) : $ids[0];
+		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_devices'] ?? array());
 
 		// a display preference: Cacti drops disabled devices unless told not to
 		if ($hide_disabled) {
@@ -360,7 +362,9 @@ if (!function_exists('get_allowed_devices')) {
 if (!function_exists('get_allowed_graphs')) {
 	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $graph_id = 0, $hide_disabled = true) {
 		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
-		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_graphs'] ?? array());
+		// with no filter Cacti lists everything the user may view
+		$ids = $sql_where === '' ? ($GLOBALS['__test_all_graphs'] ?? array()) : $ids[0];
+		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_graphs'] ?? array());
 
 		// a display preference: Cacti drops disabled devices unless told not to
 		if ($hide_disabled) {

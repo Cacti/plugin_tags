@@ -99,3 +99,16 @@ it('lets the user act on a tag of a disabled device they may view', function () 
 
 	expect(array_column($log['executed'], 1))->toBe(array(array(1)));
 });
+
+it('offers a disabled device on the edit form, so that saving does not move the tag', function () {
+	$log = tags_test_page(array(
+		'request'          => array('action' => 'edit', 'id' => 0),
+		// select lists instead of autocomplete fields
+		'options'          => array('autocomplete' => 1),
+		'devices'          => array(101),
+		'disabled_devices' => array(101),
+	));
+
+	expect($log['error'])->toBe('')
+		->and($log['form']['host_id']['sql'] ?? '')->toContain('WHERE id IN (101)');
+});

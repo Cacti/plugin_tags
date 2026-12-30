@@ -125,18 +125,20 @@ if (empty($GLOBALS['case']['old_core'])) {
 	}
 }
 
-function html_host_filter($host_id = '-1') {
+function html_host_filter($host_id = '-1', ...$options) {
 	// what core's filter would use: its argument, and for -1 the request variable
 	$GLOBALS['log']['host_filter'] = [(int) $host_id, (int) (get_request_var('host_id') ?: -1)];
 }
 
-function html_escape_request_var() {
+function html_escape_request_var($name) {
+	return htmlspecialchars((string) get_request_var($name), ENT_QUOTES);
 }
 
 function plugin_tags_csp_nonce() {
 }
 
 function get_current_graph_end() {
+	return 0;
 }
 
 function draw_edit_form($form) {
@@ -144,16 +146,17 @@ function draw_edit_form($form) {
 }
 
 function get_selected_theme() {
+	return 'modern';
 }
 
-function inject_form_variables($fields) {
+function inject_form_variables($fields, ...$values) {
 	return $fields;
 }
 
-function form_hidden_box() {
+function form_hidden_box(...$args) {
 }
 
-function form_save_button() {
+function form_save_button(...$args) {
 }
 
 function top_header() {
@@ -162,26 +165,26 @@ function top_header() {
 function bottom_footer() {
 }
 
-function form_start() {
+function form_start(...$args) {
 }
 
 function form_end() {
 }
 
-function html_start_box() {
+function html_start_box(...$args) {
 }
 
-function html_end_box() {
+function html_end_box(...$args) {
 }
 
 function clear_messages() {
 }
 
-function __n($single, $plural, $count) {
+function __n($single, $plural, $count, $domain = 'cacti') {
 	return $count == 1 ? $single : $plural;
 }
 
-function __esc_n($single, $plural, $count) {
+function __esc_n($single, $plural, $count, $domain = 'cacti') {
 	return $count == 1 ? $single : $plural;
 }
 

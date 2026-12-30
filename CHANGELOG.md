@@ -1,8 +1,11 @@
 # ChangeLog
 
---- 1.0.1 ---
+--- develop ---
 
 * issue#59: The tag list, its row count, the edit form and the bulk actions now follow the user's device and graph permissions. Tags for all devices or a site stay visible
+
+--- 1.0.1 ---
+
 * issue#53: Restore the missing data query hook on older installations so index changes create tags again, and keep the hook inactive while Tags is disabled
 * issue#53: Index event time in both lists so fetching recent tags can stop at the page limit, and retry incomplete migrations on the next configuration check
 

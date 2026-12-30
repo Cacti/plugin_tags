@@ -330,6 +330,25 @@ if (!function_exists('is_graph_allowed')) {
 	}
 }
 
+// Like core, these return one row per permitted id named in the filter, and [] for none.
+if (!function_exists('get_allowed_devices')) {
+	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0) {
+		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
+		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_devices'] ?? array());
+
+		return array_values(array_map(fn($id) => array('id' => (string) $id), $ids));
+	}
+}
+
+if (!function_exists('get_allowed_graphs')) {
+	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0) {
+		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
+		$ids = array_diff(array_map('intval', $ids[0]), $GLOBALS['__test_denied_graphs'] ?? array());
+
+		return array_values(array_map(fn($id) => array('local_graph_id' => (string) $id), $ids));
+	}
+}
+
 if (!function_exists('raise_message')) {
 	function raise_message($id, $text = '', $level = 0) {
 	}

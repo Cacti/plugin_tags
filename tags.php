@@ -57,6 +57,14 @@ if (in_array(get_request_var('action'), ['save', 'actions'], true) && ($_SERVER[
 	exit;
 }
 
+// An existing tag may only be opened or saved by a user who may view what it is attached to.
+if (in_array(get_request_var('action'), ['edit', 'save'], true) &&
+	cacti_sizeof(plugin_tags_hidden_ids('plugin_tags_event', [(int) get_filter_request_var('id')]))) {
+	plugin_tags_raise_denied();
+	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false');
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'ajax_hosts':
 		get_allowed_ajax_hosts(false, false);
@@ -131,6 +139,9 @@ function form_actions(): void {
 		$selected_items = sanitize_unserialize_selected_items(get_nfilter_request_var('selected_items'));
 
 		if ($selected_items != false) {
+			// act only on tags the user may view
+			$selected_items = array_values(array_diff(array_map(intval(...), $selected_items), plugin_tags_hidden_ids($sql_table, $selected_items)));
+
 			if (get_filter_request_var('drp_action') == 1) {
 				if (cacti_sizeof($selected_items)) {
 					foreach ($selected_items as $item) {
@@ -165,9 +176,15 @@ function form_actions(): void {
 			input_validate_input_number($matches[1]);
 			// ====================================================
 
-			$item_list .= '<li>' . html_escape(db_fetch_cell_prepared("SELECT description FROM $sql_table WHERE id = ?", [$matches[1]])) . '</li>';
 			$items_array[] = $matches[1];
 		}
+	}
+
+	// leave out tags the user may not view before their descriptions are shown
+	$items_array = array_values(array_diff(array_map(intval(...), $items_array), plugin_tags_hidden_ids($sql_table, $items_array)));
+
+	foreach ($items_array as $item) {
+		$item_list .= '<li>' . html_escape(db_fetch_cell_prepared("SELECT description FROM $sql_table WHERE id = ?", [$item])) . '</li>';
 	}
 
 	top_header();
@@ -324,6 +341,15 @@ function form_save(): void {
 }
 
 /**
+ * Tells the user that they may not use that device or graph.
+ *
+ * @return void
+ */
+function plugin_tags_raise_denied(): void {
+	raise_message('tags_target_denied', __('You are not permitted to tag that device or graph.', 'tags'), MESSAGE_LEVEL_ERROR);
+}
+
+/**
  * Stops a tag save because the user may not view the chosen device or
  * graph. Unlike an ordinary field error, which form_save() drops for an
  * existing tag so the rest of the tag still saves, a denied target must
@@ -336,7 +362,7 @@ function form_save(): void {
 function plugin_tags_save_denied(string $field): never {
 	$_SESSION['sess_error_fields'][$field] = $field;
 
-	raise_message('tags_target_denied', __('You are not permitted to tag that device or graph.', 'tags'), MESSAGE_LEVEL_ERROR);
+	plugin_tags_raise_denied();
 
 	header('Location: ' . htmlspecialchars(basename($_SERVER['PHP_SELF'])) . '?header=false&action=edit&id=' . get_filter_request_var('id'));
 	exit;
@@ -599,6 +625,11 @@ function tags_list() {
 		}
 	}
 
+	[$visible_conditions, $visible_params] = plugin_tags_visible_sql($sql_table);
+
+	$sql_conditions = array_merge($sql_conditions, $visible_conditions);
+	$sql_params     = array_merge($sql_params, $visible_params);
+
 	if (cacti_sizeof($sql_conditions)) {
 		$sql_where = 'WHERE ' . implode(' AND ', $sql_conditions);
 	}
@@ -626,6 +657,7 @@ function tags_list() {
 		FROM $sql_table
 		LEFT OUTER JOIN host
 		ON host.id = $sql_table.host_id
+		AND $sql_table.target IN ('device', 'graph', 'primary')
 		$sql_where
 		$sql_order
 		$sql_limit",
@@ -683,7 +715,8 @@ function tags_list() {
 			}
 
 			$row['host_id']  = $row['host_id'] > 0 ? $row['host_id'] : '-';
-			$row['graph_id'] = $row['graph_id'] > 0 ? $row['graph_id'] : '-';
+			// an id left over from an earlier target is not part of this tag
+			$row['graph_id'] = $row['target'] == 'graph' && $row['graph_id'] > 0 ? $row['graph_id'] : '-';
 			$row['site_id']  = $row['site_id'] > 0 ? $row['site_id'] : '-';
 
 			$row['type']  = tags_is_automatic_type($row['type']) ? __('Yes', 'tags') : __('No', 'tags');

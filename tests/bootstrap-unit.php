@@ -109,6 +109,8 @@ if (!function_exists('db_execute_prepared')) {
 
 if (!function_exists('db_fetch_assoc')) {
 	function db_fetch_assoc($sql) {
+		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_fetch_assoc', 'sql' => $sql, 'params' => array());
+
 		return array();
 	}
 }
@@ -318,15 +320,31 @@ if (!function_exists('is_realm_allowed')) {
 }
 
 // Devices and graphs listed in these globals are denied; all others are allowed.
-if (!function_exists('is_device_allowed')) {
-	function is_device_allowed($device_id, $user_id = 0) {
-		return !in_array((int) $device_id, $GLOBALS['__test_denied_devices'] ?? array(), true);
+// Like core, one row per permitted id named in the filter (all of them with no
+// filter), and disabled ones are left out unless the caller says otherwise.
+if (!function_exists('test_allowed_rows')) {
+	function test_allowed_rows($type, $key, $sql_where, $hide_disabled) {
+		preg_match_all('/\d+/', (string) strstr($sql_where, 'IN ('), $ids);
+		$ids = $sql_where === '' ? ($GLOBALS['__test_all_' . $type] ?? array()) : $ids[0];
+		$ids = array_diff(array_map('intval', $ids), $GLOBALS['__test_denied_' . $type] ?? array());
+
+		if ($hide_disabled) {
+			$ids = array_diff($ids, $GLOBALS['__test_disabled_' . $type] ?? array());
+		}
+
+		return array_values(array_map(fn($id) => array($key => (string) $id), $ids));
 	}
 }
 
-if (!function_exists('is_graph_allowed')) {
-	function is_graph_allowed($local_graph_id, $user_id = 0) {
-		return !in_array((int) $local_graph_id, $GLOBALS['__test_denied_graphs'] ?? array(), true);
+if (!function_exists('get_allowed_devices')) {
+	function get_allowed_devices($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0, $hide_disabled = true) {
+		return test_allowed_rows('devices', 'id', $sql_where, $hide_disabled);
+	}
+}
+
+if (!function_exists('get_allowed_graphs')) {
+	function get_allowed_graphs($sql_where = '', $sql_order = '', $sql_limit = '', &$total_rows = 0, $user_id = 0, $graph_id = 0, $hide_disabled = true) {
+		return test_allowed_rows('graphs', 'local_graph_id', $sql_where, $hide_disabled);
 	}
 }
 
@@ -423,6 +441,38 @@ if (!function_exists('plugin_test_read_source')) {
 
 		return $contents;
 	}
+}
+
+/**
+ * Runs one tags.php request through tests/fixtures/tags-page.php and returns
+ * what it sent to the database.
+ *
+ * @param array $case The request and the rows behind it.
+ *
+ * @return array{executed: array, queries: array, saved: array}
+ */
+function tags_test_page(array $case): array {
+	$dir = sys_get_temp_dir() . '/tags_page_' . bin2hex(random_bytes(6));
+
+	$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/fixtures/tags-page.php') .
+		' ' . escapeshellarg($dir) . ' ' . escapeshellarg((string) json_encode($case));
+	$output = (string) shell_exec($command);
+
+	foreach (['include/auth.php', 'lib/timespan_settings.php', 'plugins/tags/include/functions.php', 'plugins/tags/include/arrays.php'] as $file) {
+		@unlink("$dir/$file");
+	}
+
+	foreach (['include', 'lib', 'plugins/tags/include', 'plugins/tags', 'plugins', ''] as $folder) {
+		@rmdir("$dir/$folder");
+	}
+
+	$log = json_decode($output, true);
+
+	if (!is_array($log)) {
+		throw new RuntimeException("tags.php did not finish: $output");
+	}
+
+	return $log;
 }
 
 /**

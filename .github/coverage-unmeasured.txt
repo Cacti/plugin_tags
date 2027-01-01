@@ -1,0 +1,3 @@
+# Entry points run only by Cacti, not loaded by the unit suite, so the
+# coverage report has no lines for them.
+tags.php

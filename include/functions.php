@@ -138,6 +138,252 @@ function plugin_tags_list_sql_order(string $sql_table): string {
 }
 
 /**
+ * Returns the disabled devices or graphs the current user may view but has
+ * asked Cacti not to list (the hide_disabled preference). Releases before
+ * 1.2.32 cannot be told to list them, so they are looked up here under the
+ * same policy clause Cacti's own lists use.
+ *
+ * @param array<int, int>|null $ids    The ids to look among, or null for all.
+ * @param bool                 $graphs Graph ids instead of device ids.
+ *
+ * @return array<int, int>
+ */
+function plugin_tags_hidden_by_preference(?array $ids, bool $graphs): array {
+	$auth_method = read_config_option('auth_method');
+	$user        = $auth_method > 0 ? (int) ($_SESSION['sess_user_id'] ?? 0) : 0;
+
+	if (($auth_method > 0 && ($user <= 0 || !auth_valid_user($user))) ||
+		read_user_setting('hide_disabled', false, false, $user) != 'on') {
+		return [];
+	}
+
+	$sql_where = "WHERE h.deleted = '' AND h.disabled = 'on'";
+
+	if ($ids !== null) {
+		$column     = $graphs ? 'gl.id' : 'h.id';
+		$sql_where .= " AND $column IN (" . implode(', ', array_map(intval(...), $ids)) . ')';
+	}
+
+	$simple = $graphs ? 'get_simple_graph_perms' : 'get_simple_device_perms';
+
+	if ($auth_method > 0 && !$simple($user)) {
+		$sql_where = get_policy_where((int) read_config_option('graph_auth_method'), get_policies($user), $sql_where);
+	}
+
+	if ($graphs) {
+		$sql = "SELECT gl.id
+			FROM graph_templates_graph AS gtg
+			INNER JOIN graph_local AS gl
+			ON gl.id = gtg.local_graph_id
+			LEFT JOIN graph_templates AS gt
+			ON gt.id = gl.graph_template_id
+			LEFT JOIN host AS h
+			ON h.id = gl.host_id
+			$sql_where";
+	} else {
+		$sql = "SELECT DISTINCT h.id
+			FROM host AS h
+			LEFT JOIN graph_local AS gl
+			ON h.id = gl.host_id
+			LEFT JOIN graph_templates AS gt
+			ON gt.id = gl.graph_template_id
+			$sql_where";
+	}
+
+	return array_map(intval(...), array_column(db_fetch_assoc($sql), 'id'));
+}
+
+/**
+ * Returns the devices or graphs the current user may view. Cacti's
+ * hide_disabled preference only shortens lists, so it is left out: the last
+ * argument does that from 1.2.32 on, and plugin_tags_hidden_by_preference()
+ * covers the releases whose functions do not have it.
+ *
+ * @param array<int, int>|null $ids    The ids to look among, or null for all.
+ * @param string               $lookup 'get_allowed_devices' or 'get_allowed_graphs'.
+ * @param string               $alias  The id column in that function's query.
+ * @param string               $id_key The id column in that function's result.
+ *
+ * @return array<int, int>
+ */
+function plugin_tags_allowed_ids(?array $ids, string $lookup, string $alias, string $id_key): array {
+	$sql_where = $ids === null ? '' : "$alias IN (" . implode(', ', array_map(intval(...), $ids)) . ')';
+	// -1 asks Cacti not to count the rows as well
+	$total_rows = -1;
+	$allowed    = $lookup($sql_where, '', '', $total_rows, 0, 0, false);
+	$allowed    = array_map(intval(...), array_column($allowed, $id_key));
+
+	if ((new ReflectionFunction($lookup))->getNumberOfParameters() < 7) {
+		$allowed = array_values(array_unique(array_merge($allowed, plugin_tags_hidden_by_preference($ids, $id_key == 'local_graph_id'))));
+	}
+
+	return $allowed;
+}
+
+/**
+ * The object id columns a kind of target uses.
+ *
+ * @return array<int, string>
+ */
+function plugin_tags_target_columns(string $target): array {
+	return match ($target) {
+		'device', 'primary' => ['host_id'],
+		'graph'             => ['host_id', 'graph_id'],
+		'site'              => ['site_id'],
+		default             => [],
+	};
+}
+
+/**
+ * Blanks the ids of a tag row that its target does not use: a row can keep the
+ * device or graph of an earlier target, which must not be shown.
+ *
+ * @param array<string, mixed> $tag A row of either tag table.
+ *
+ * @return array<string, mixed>
+ */
+function plugin_tags_used_ids(array $tag): array {
+	foreach (array_diff(['host_id', 'graph_id', 'site_id'], plugin_tags_target_columns((string) ($tag['target'] ?? ''))) as $column) {
+		$tag[$column] = 0;
+	}
+
+	return $tag;
+}
+
+/**
+ * Decides which object id a page may show. Returns $id when the current user
+ * may view that device, graph or site, and -1 for one they may not view or
+ * that does not exist, so the two cannot be told apart. 0 and -1 (none and
+ * any) pass. Cacti has no permission on sites: its site lists show them all.
+ *
+ * @param string $kind 'device', 'graph' or 'site'.
+ */
+function plugin_tags_viewable_id(string $kind, int $id): int {
+	if ($id <= 0) {
+		return $id;
+	}
+
+	$found = match ($kind) {
+		'device' => plugin_tags_allowed_ids([$id], 'get_allowed_devices', 'h.id', 'id'),
+		'graph'  => plugin_tags_allowed_ids([$id], 'get_allowed_graphs', 'gl.id', 'local_graph_id'),
+		// 'site'
+		default  => [(int) db_fetch_cell_prepared('SELECT id FROM sites WHERE id = ?', [$id])],
+	};
+
+	return in_array($id, $found, true) ? $id : -1;
+}
+
+/**
+ * Returns which of the given devices or graphs exist but are not permitted
+ * for the current user, asking once for the whole set. A device marked
+ * deleted is permitted to nobody, as in every Cacti list, so its tags stay
+ * hidden until the row is gone. Called from plugin_tags_visible_sql().
+ *
+ * @param array<int, int> $ids    The ids to check.
+ * @param string          $table  'host' or 'graph_local'.
+ * @param string          $lookup 'get_allowed_devices' or 'get_allowed_graphs'.
+ * @param string          $alias  The id column in that function's query.
+ * @param string          $id_key The id column in that function's result.
+ *
+ * @return array{0: array<int, int>, 1: array<int, int>} Existing and denied ids.
+ */
+function plugin_tags_denied_ids(array $ids, string $table, string $lookup, string $alias, string $id_key): array {
+	$ids = array_values(array_unique(array_filter($ids)));
+
+	if (!cacti_sizeof($ids)) {
+		return [[], []];
+	}
+
+	$placeholders = implode(', ', array_fill(0, count($ids), '?'));
+	$existing     = array_map(intval(...), array_column(db_fetch_assoc_prepared("SELECT id FROM $table WHERE id IN ($placeholders)", $ids), 'id'));
+
+	if (!cacti_sizeof($existing)) {
+		return [[], []];
+	}
+
+	return [$existing, array_values(array_diff($existing, plugin_tags_allowed_ids($existing, $lookup, $alias, $id_key)))];
+}
+
+/**
+ * Builds the conditions that limit a tag table to what the current user may
+ * view. A graph tag needs permission for its graph, or for its device when
+ * the graph no longer exists. A device or primary device tag needs
+ * permission for its device. Tags for all devices or a site are not
+ * limited. The conditions go into the query itself so that the row count and
+ * the paging match the rows shown. Called from tags_list() in tags.php and
+ * from plugin_tags_hidden_ids().
+ *
+ * @param string $sql_table 'plugin_tags_event' or 'plugin_tags_event_archive'.
+ *
+ * @return array{0: array<int, string>, 1: array<int, int>} Conditions and parameters.
+ */
+function plugin_tags_visible_sql(string $sql_table): array {
+	$references = db_fetch_assoc_prepared("SELECT DISTINCT target, host_id, IF(target = 'graph', graph_id, 0) AS graph_id
+		FROM $sql_table
+		WHERE target IN ('device', 'graph', 'primary')", []);
+
+	$graph_ids = array_map(intval(...), array_column($references, 'graph_id'));
+
+	[$graphs, $denied_graphs] = plugin_tags_denied_ids($graph_ids, 'graph_local', 'get_allowed_graphs', 'gl.id', 'local_graph_id');
+
+	$host_ids = [];
+
+	foreach ($references as $reference) {
+		// an existing graph is decided by its own permission
+		if ($reference['target'] != 'graph' || !in_array((int) $reference['graph_id'], $graphs, true)) {
+			$host_ids[] = (int) $reference['host_id'];
+		}
+	}
+
+	[, $denied_hosts] = plugin_tags_denied_ids($host_ids, 'host', 'get_allowed_devices', 'h.id', 'id');
+
+	$sql_where  = [];
+	$sql_params = [];
+
+	if (cacti_sizeof($denied_graphs)) {
+		$placeholders = implode(', ', array_fill(0, count($denied_graphs), '?'));
+		$sql_where[]  = "NOT ($sql_table.target = 'graph' AND $sql_table.graph_id IN ($placeholders))";
+		$sql_params   = array_merge($sql_params, $denied_graphs);
+	}
+
+	if (cacti_sizeof($denied_hosts)) {
+		$placeholders = implode(', ', array_fill(0, count($denied_hosts), '?'));
+		$sql_where[]  = "NOT ($sql_table.target IN ('device', 'primary') AND $sql_table.host_id IN ($placeholders))";
+		$sql_where[]  = "NOT ($sql_table.target = 'graph' AND $sql_table.host_id IN ($placeholders)" .
+			" AND NOT EXISTS (SELECT 1 FROM graph_local AS gl WHERE gl.id = $sql_table.graph_id))";
+		$sql_params = array_merge($sql_params, $denied_hosts, $denied_hosts);
+	}
+
+	return [$sql_where, $sql_params];
+}
+
+/**
+ * Returns which of the given tag ids the current user may not act on: the
+ * ones they may not view and the ones that do not exist, alike. Called from
+ * tags.php before a tag is edited, saved or changed by a bulk action.
+ *
+ * @param string $sql_table 'plugin_tags_event' or 'plugin_tags_event_archive'.
+ * @param array  $ids       The tag ids to check.
+ *
+ * @return array<int, int> The ids the user may not act on.
+ */
+function plugin_tags_hidden_ids(string $sql_table, array $ids): array {
+	$ids = array_values(array_map(intval(...), $ids));
+
+	if (!cacti_sizeof($ids)) {
+		return [];
+	}
+
+	[$sql_where, $sql_params] = plugin_tags_visible_sql($sql_table);
+
+	$sql_id  = 'id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')';
+	$visible = db_fetch_assoc_prepared("SELECT id FROM $sql_table WHERE " . implode(' AND ', array_merge([$sql_id], $sql_where)),
+		array_merge($ids, $sql_params));
+
+	return array_values(array_diff($ids, array_map(intval(...), array_column($visible, 'id'))));
+}
+
+/**
  * Works out the device, graph and site columns to save for a tag's
  * target, checking that the user may view the chosen device or graph.
  * A permission failure is reported separately from an ordinary field
@@ -157,9 +403,9 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 	$result = ['fields' => [], 'errors' => [], 'denied' => ''];
 
 	if ($target == 'all') {
-		$result['fields'] = ['host_id' => 0, 'graph_id' => 0];
+		// every id is blanked below
 	} elseif ($target == 'device') {
-		if ($host_id > 0 && is_device_allowed($host_id)) {
+		if ($host_id > 0 && in_array($host_id, plugin_tags_allowed_ids([$host_id], 'get_allowed_devices', 'h.id', 'id'), true)) {
 			$result['fields']['host_id'] = $host_id;
 		} elseif ($host_id > 0) {
 			$result['denied'] = 'host_id';
@@ -169,7 +415,7 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 	} elseif ($target == 'graph') {
 		$graph_host_id = (int) db_fetch_cell_prepared('SELECT host_id FROM graph_local WHERE id = ?', [$graph_id]);
 
-		if ($graph_host_id > 0 && is_graph_allowed($graph_id)) {
+		if ($graph_host_id > 0 && in_array($graph_id, plugin_tags_allowed_ids([$graph_id], 'get_allowed_graphs', 'gl.id', 'local_graph_id'), true)) {
 			$result['fields'] = ['host_id' => $graph_host_id, 'graph_id' => $graph_id];
 		} elseif ($graph_host_id > 0) {
 			$result['denied'] = 'graph_id';
@@ -184,6 +430,11 @@ function plugin_tags_save_target_fields(string $target, int $host_id, int $graph
 		} else {
 			$result['errors'][] = 'site_id';
 		}
+	}
+
+	// ids the target does not use are not stored
+	if ($result['errors'] === [] && $result['denied'] === '') {
+		$result['fields'] += array_fill_keys(array_diff(['host_id', 'graph_id', 'site_id'], plugin_tags_target_columns($target)), 0);
 	}
 
 	return $result;

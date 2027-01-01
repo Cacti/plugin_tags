@@ -58,7 +58,9 @@ Cacti's plugins directory and rename it to simply 'tags'. Once you have done
 this, goto Cacti's Plugin Management page, Install and Enable the Tags plugin. Once
 this is complete, grant users the plugin's realms:
 
-* **Plugin Tags - view** - list tags under Management -> Tags.
+* **Plugin Tags - view** - list tags under Management -> Tags. The list and the
+  bulk actions cover tags for all devices or a site, and tags for devices and
+  graphs the user is permitted to view.
 * **Plugin Tags - Manage** - add, edit, delete, enable, disable and archive
   tags. Users can only tag devices and graphs they are permitted to view.
 
